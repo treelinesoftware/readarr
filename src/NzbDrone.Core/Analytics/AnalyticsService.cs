@@ -24,7 +24,8 @@ namespace NzbDrone.Core.Analytics
             _historyService = historyService;
         }
 
-        public bool IsEnabled => (_configFileProvider.AnalyticsEnabled && RuntimeInfo.IsProduction) || RuntimeInfo.IsDevelopment;
+        // Custom build: never send analytics to the (retired) Readarr project
+        public bool IsEnabled => false;
 
         public bool InstallIsActive
         {

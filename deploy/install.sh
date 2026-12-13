@@ -18,13 +18,11 @@
 #   --uninstall        Stop and remove the service and program files
 #                      (keeps the data folder)
 #
-# Downloading from a private repo needs either the GitHub CLI logged in
-# (`gh auth login`) for the user running sudo, or GITHUB_TOKEN set
-# (`sudo -E` or `sudo GITHUB_TOKEN=... ./install.sh`).
-#
 # Layout:
-#   /opt/readarr/bin        program files
-#   /opt/readarr/package_info   disables Readarr's built-in updater
+#   /opt/readarr/bin        program files (owned by the service user so
+#                           Readarr can update itself from System > Updates)
+#   /opt/readarr/package_info   tells Readarr to update with bin/update.sh
+#   /etc/sudoers.d/readarr  lets the service user restart the service
 #   /var/lib/readarr        data (config.xml, database, logs, backups)
 #   /etc/systemd/system/readarr.service
 set -euo pipefail
@@ -41,6 +39,7 @@ UNINSTALL=0
 INSTALL_DIR=/opt/readarr
 DATA_DIR=/var/lib/readarr
 UNIT=/etc/systemd/system/readarr.service
+SUDOERS=/etc/sudoers.d/readarr
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 info() { echo ">>> $*"; }
@@ -65,7 +64,7 @@ command -v systemctl >/dev/null || die "systemd is required"
 if [[ $UNINSTALL -eq 1 ]]; then
     info "Uninstalling Readarr (data in $DATA_DIR is kept)"
     systemctl disable --now readarr 2>/dev/null || true
-    rm -f "$UNIT"
+    rm -f "$UNIT" "$SUDOERS"
     systemctl daemon-reload
     rm -rf "$INSTALL_DIR"
     info "Done. Remove $DATA_DIR yourself if you no longer need it."
@@ -112,29 +111,12 @@ if [[ -n "$TARBALL" ]]; then
     cp "$TARBALL" "$WORK/$ASSET"
 else
     info "Downloading $ASSET ($VERSION) from github.com/$REPO"
-    GH_USER_HOME=""
-    if [[ -n "${SUDO_USER:-}" ]]; then GH_USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6); fi
-
-    if [[ -z "${GITHUB_TOKEN:-}" ]] && command -v gh >/dev/null; then
-        # Use the invoking user's gh login if run via sudo
-        if [[ -n "${SUDO_USER:-}" ]]; then
-            GITHUB_TOKEN=$(sudo -u "$SUDO_USER" HOME="$GH_USER_HOME" gh auth token 2>/dev/null || true)
-        else
-            GITHUB_TOKEN=$(gh auth token 2>/dev/null || true)
-        fi
+    if [[ "$VERSION" == latest ]]; then
+        URL="https://github.com/$REPO/releases/latest/download/$ASSET"
+    else
+        URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
     fi
-    [[ -n "${GITHUB_TOKEN:-}" ]] || die "No GitHub credentials. Run 'gh auth login' first, set GITHUB_TOKEN, or use --tarball."
-
-    API="https://api.github.com/repos/$REPO/releases"
-    if [[ "$VERSION" == latest ]]; then API="$API/latest"; else API="$API/tags/$VERSION"; fi
-
-    ASSET_URL=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$API" \
-        | tr -d '\n' | grep -o "\"url\": *\"[^\"]*/releases/assets/[0-9]*\"[^}]*\"name\": *\"$ASSET\"" \
-        | grep -o 'https://[^"]*/releases/assets/[0-9]*' | head -1) || true
-    [[ -n "$ASSET_URL" ]] || die "Could not find $ASSET in release '$VERSION' of $REPO"
-
-    curl -fL --progress-bar -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/octet-stream" \
-        -o "$WORK/$ASSET" "$ASSET_URL"
+    curl -fL --progress-bar -o "$WORK/$ASSET" "$URL" || die "Could not download $URL"
 fi
 
 tar -xzf "$WORK/$ASSET" -C "$WORK"
@@ -157,19 +139,34 @@ if systemctl is-active --quiet readarr; then
 fi
 
 info "Installing to $INSTALL_DIR"
-rm -rf "$INSTALL_DIR/bin"
+rm -rf "$INSTALL_DIR/bin" "$INSTALL_DIR/bin.old" "$INSTALL_DIR/bin.new" "$INSTALL_DIR/bin.unpack"
 mkdir -p "$INSTALL_DIR" "$DATA_DIR"
 mv "$WORK/Readarr" "$INSTALL_DIR/bin"
+[[ -f "$INSTALL_DIR/bin/update.sh" ]] || die "Package does not contain update.sh"
 cat > "$INSTALL_DIR/package_info" <<EOF
 PackageVersion=custom
 PackageAuthor=treelinesoftware
-UpdateMethod=External
-UpdateMethodMessage=Update by re-running install.sh from github.com/$REPO
+UpdateMethod=Script
 Branch=develop
 EOF
-chown -R root:root "$INSTALL_DIR"
+# The service user owns the program files so the in-app updater can replace them
+chown -R "$APP_USER:$APP_GROUP" "$INSTALL_DIR"
+chown root:root "$INSTALL_DIR/package_info"
 chmod -R u=rwX,go=rX "$INSTALL_DIR"
-chmod 0755 "$INSTALL_DIR/bin/Readarr"
+chmod 0755 "$INSTALL_DIR/bin/Readarr" "$INSTALL_DIR/bin/update.sh"
+
+# Let the service user restart Readarr after an in-app update (that command only)
+if [[ -d /etc/sudoers.d ]] && command -v visudo >/dev/null; then
+    SYSTEMCTL=$(command -v systemctl)
+    echo "$APP_USER ALL=(root) NOPASSWD: $SYSTEMCTL restart readarr" > "$SUDOERS.tmp"
+    chmod 0440 "$SUDOERS.tmp"
+    if visudo -cf "$SUDOERS.tmp" >/dev/null; then
+        mv "$SUDOERS.tmp" "$SUDOERS"
+    else
+        rm -f "$SUDOERS.tmp"
+        echo "WARNING: could not add sudoers rule; in-app updates will restart Readarr by killing it" >&2
+    fi
+fi
 chown -R "$APP_USER:$APP_GROUP" "$DATA_DIR"
 chmod 0775 "$DATA_DIR"
 

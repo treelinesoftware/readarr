@@ -6,12 +6,8 @@ systemd service.
 
 ## Install on a new machine
 
-The repo is private, so the machine needs GitHub access. The easiest way is the
-GitHub CLI:
-
 ```bash
-gh auth login
-gh release download -R treelinesoftware/readarr -p install.sh
+curl -fLO https://github.com/treelinesoftware/readarr/releases/latest/download/install.sh
 sudo bash install.sh
 ```
 
@@ -29,7 +25,7 @@ sudo bash install.sh --user readarr --group media
 To check what your other apps use, run `systemctl cat sonarr | grep -E 'User|Group'`
 (or look at the `PUID`/`PGID` of their Docker containers).
 
-### Without the GitHub CLI
+### Offline install
 
 Download `install.sh` and `Readarr.linux-x64.tar.gz` (or `linux-arm64`) from the
 Releases page, copy them to the machine, then:
@@ -42,12 +38,20 @@ sudo bash install.sh --tarball Readarr.linux-x64.tar.gz
 
 | Path | What |
 |---|---|
-| `/opt/readarr/bin` | Program files |
+| `/opt/readarr/bin` | Program files (previous version kept in `bin.old`) |
+| `/opt/readarr/update.log` | Log of in-app updates |
 | `/var/lib/readarr` | Data: config, database, logs, backups |
 | `/etc/systemd/system/readarr.service` | Service |
+| `/etc/sudoers.d/readarr` | Lets Readarr restart its own service after an update |
 
-Readarr's built-in updater is turned off (it would replace this build with
-the official one). To update, run `install.sh` again. Your data is kept.
+## Updating
+
+Readarr checks this repo's GitHub releases. When a new one is out, **System**
+shows a "New update is available" notice; go to **System → Updates** and click
+**Install Latest**. Readarr downloads the release, checks it, takes a backup,
+swaps in the new version and restarts itself. Your data is kept.
+
+Re-running `install.sh` also updates, and repairs the install if anything is off.
 
 ## Managing it
 
@@ -62,7 +66,14 @@ sudo bash install.sh --uninstall    # keeps /var/lib/readarr
 
 Needs podman or docker. No local .NET or Node needed.
 
+Each release needs a higher version number than the last; it is what the
+in-app updater compares.
+
 ```bash
-./deploy/build-release.sh
-gh release create v<version> dist/*.tar.gz deploy/install.sh -R treelinesoftware/readarr
+./deploy/build-release.sh 1.0.3
+gh release create v1.0.3-custom dist/*.tar.gz deploy/install.sh -R treelinesoftware/readarr \
+    --target develop --title "Readarr custom build v1.0.3" --notes "- Fixed ..."
 ```
+
+Each line of the release notes shows up in System → Updates; lines starting
+with "Fix" are listed as fixes.

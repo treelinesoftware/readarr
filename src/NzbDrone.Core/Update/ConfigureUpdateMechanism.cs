@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NLog;
+using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Lifecycle;
@@ -18,10 +20,12 @@ namespace NzbDrone.Core.Update
         private readonly Logger _logger;
         private readonly IConfigFileProvider _configFileProvider;
         private readonly IDeploymentInfoProvider _deploymentInfoProvider;
+        private readonly IAppFolderInfo _appFolderInfo;
 
-        public UpdaterConfigProvider(IDeploymentInfoProvider deploymentInfoProvider, IConfigFileProvider configFileProvider, Logger logger)
+        public UpdaterConfigProvider(IDeploymentInfoProvider deploymentInfoProvider, IConfigFileProvider configFileProvider, IAppFolderInfo appFolderInfo, Logger logger)
         {
             _deploymentInfoProvider = deploymentInfoProvider;
+            _appFolderInfo = appFolderInfo;
             _configFileProvider = configFileProvider;
             _logger = logger;
         }
@@ -30,6 +34,25 @@ namespace NzbDrone.Core.Update
         {
             var updateMechanism = _configFileProvider.UpdateMechanism;
             var packageUpdateMechanism = _deploymentInfoProvider.PackageUpdateMechanism;
+
+            // Custom build: install.sh packages ask for the bundled update.sh, which swaps the
+            // program files and restarts the systemd service.
+            if (packageUpdateMechanism == UpdateMechanism.Script)
+            {
+                var scriptPath = Path.Combine(_appFolderInfo.StartUpFolder, "update.sh");
+
+                if (updateMechanism != UpdateMechanism.Script || _configFileProvider.UpdateScriptPath != scriptPath)
+                {
+                    _logger.Info("Using bundled update script {0}", scriptPath);
+                    _configFileProvider.SaveConfigDictionary(new Dictionary<string, object>
+                    {
+                        [nameof(_configFileProvider.UpdateMechanism)] = UpdateMechanism.Script,
+                        [nameof(_configFileProvider.UpdateScriptPath)] = scriptPath
+                    });
+                }
+
+                return;
+            }
 
             var externalMechanisms = Enum.GetValues(typeof(UpdateMechanism))
                                          .Cast<UpdateMechanism>()
