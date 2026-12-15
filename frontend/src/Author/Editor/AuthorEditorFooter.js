@@ -242,6 +242,7 @@ class AuthorEditorFooter extends Component {
 
               <RootFolderSelectInputConnector
                 name="rootFolderPath"
+                librarySection={this.props.librarySection}
                 value={rootFolderPath}
                 includeNoChange={true}
                 isDisabled={!selectedCount}
@@ -330,6 +331,7 @@ class AuthorEditorFooter extends Component {
 }
 
 AuthorEditorFooter.propTypes = {
+  librarySection: PropTypes.string,
   authorIds: PropTypes.arrayOf(PropTypes.number).isRequired,
   selectedCount: PropTypes.number.isRequired,
   isSaving: PropTypes.bool.isRequired,

@@ -7,6 +7,7 @@ import monitorNewItemsOptions from 'Utilities/Author/monitorNewItemsOptions';
 import monitorOptions from 'Utilities/Author/monitorOptions';
 import getNewBook from 'Utilities/Book/getNewBook';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
+import { getAddDefaultsKey } from 'Utilities/Library/getAddDefaults';
 import getSectionState from 'Utilities/State/getSectionState';
 import updateSectionState from 'Utilities/State/updateSectionState';
 import { set, update, updateItem } from './baseActions';
@@ -46,12 +47,32 @@ export const defaultState = {
     qualityProfileId: 0,
     metadataProfileId: 0,
     tags: []
+  },
+
+  audiobookAuthorDefaults: {
+    rootFolderPath: '',
+    monitor: monitorOptions[0].key,
+    monitorNewItems: monitorNewItemsOptions[0].key,
+    qualityProfileId: 0,
+    metadataProfileId: 0,
+    tags: []
+  },
+
+  audiobookBookDefaults: {
+    rootFolderPath: '',
+    monitor: monitorOptions[0].key,
+    monitorNewItems: monitorNewItemsOptions[0].key,
+    qualityProfileId: 0,
+    metadataProfileId: 0,
+    tags: []
   }
 };
 
 export const persistState = [
   'search.bookDefaults',
-  'search.authorDefaults'
+  'search.authorDefaults',
+  'search.audiobookAuthorDefaults',
+  'search.audiobookBookDefaults'
 ];
 
 //
@@ -89,7 +110,8 @@ export const actionHandlers = handleThunks({
     const { request, abortRequest } = createAjaxRequest({
       url: '/search',
       data: {
-        term: payload.term
+        term: payload.term,
+        section: payload.librarySection
       }
     });
 
@@ -208,9 +230,12 @@ export const reducers = createHandleActions({
   [SET_AUTHOR_ADD_DEFAULT]: function(state, { payload }) {
     const newState = getSectionState(state, section);
 
-    newState.authorDefaults = {
-      ...newState.authorDefaults,
-      ...payload
+    const { librarySection, ...values } = payload;
+    const key = getAddDefaultsKey('author', librarySection);
+
+    newState[key] = {
+      ...newState[key],
+      ...values
     };
 
     return updateSectionState(state, section, newState);
@@ -219,9 +244,12 @@ export const reducers = createHandleActions({
   [SET_BOOK_ADD_DEFAULT]: function(state, { payload }) {
     const newState = getSectionState(state, section);
 
-    newState.bookDefaults = {
-      ...newState.bookDefaults,
-      ...payload
+    const { librarySection, ...values } = payload;
+    const key = getAddDefaultsKey('book', librarySection);
+
+    newState[key] = {
+      ...newState[key],
+      ...values
     };
 
     return updateSectionState(state, section, newState);
@@ -231,6 +259,8 @@ export const reducers = createHandleActions({
     const {
       authorDefaults,
       bookDefaults,
+      audiobookAuthorDefaults,
+      audiobookBookDefaults,
       ...otherDefaultState
     } = defaultState;
 

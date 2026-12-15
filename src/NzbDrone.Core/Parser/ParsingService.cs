@@ -8,6 +8,7 @@ using NzbDrone.Core.Books;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Qualities;
 
 namespace NzbDrone.Core.Parser
 {
@@ -54,15 +55,30 @@ namespace NzbDrone.Core.Parser
                 title = parsedBookInfo.AuthorName;
             }
 
-            var authorInfo = _authorService.FindByName(title);
+            return FindAuthor(title, parsedBookInfo?.Quality?.Quality);
+        }
 
-            if (authorInfo == null)
+        private Author FindAuthor(string name, Quality quality)
+        {
+            Author author = null;
+
+            // The same author can be in both sections. Audio belongs to the Audiobooks one if it exists,
+            // text never does.
+            if (quality != null && LibrarySections.IsAudio(quality))
             {
-                _logger.Debug("Trying inexact author match for {0}", title);
-                authorInfo = _authorService.FindByNameInexact(title);
+                author = _authorService.FindByName(name, LibrarySection.Audiobooks) ??
+                         _authorService.FindByNameInexact(name, LibrarySection.Audiobooks);
             }
 
-            return authorInfo;
+            author ??= _authorService.FindByName(name);
+
+            if (author == null)
+            {
+                _logger.Debug("Trying inexact author match for {0}", name);
+                author = _authorService.FindByNameInexact(name);
+            }
+
+            return author;
         }
 
         public RemoteBook Map(ParsedBookInfo parsedBookInfo, SearchCriteriaBase searchCriteria = null)
@@ -183,13 +199,7 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
-            author = _authorService.FindByName(parsedBookInfo.AuthorName);
-
-            if (author == null)
-            {
-                _logger.Debug("Trying inexact author match for {0}", parsedBookInfo.AuthorName);
-                author = _authorService.FindByNameInexact(parsedBookInfo.AuthorName);
-            }
+            author = FindAuthor(parsedBookInfo.AuthorName, parsedBookInfo.Quality?.Quality);
 
             if (author == null)
             {

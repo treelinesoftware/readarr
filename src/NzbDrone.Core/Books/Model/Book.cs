@@ -63,6 +63,10 @@ namespace NzbDrone.Core.Books
             get { return Author?.Value?.Id ?? 0; } set { Author.Value.Id = value; }
         }
 
+        [MemberwiseEqualityIgnore]
+        [JsonIgnore]
+        public LibrarySection Section => LibrarySections.FromForeignId(ForeignBookId);
+
         public override string ToString()
         {
             return string.Format("[{0}][{1}]", ForeignBookId, Title.NullSafe());

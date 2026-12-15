@@ -5,9 +5,9 @@ namespace NzbDrone.Core.MetadataSource
 {
     public interface ISearchForNewBook
     {
-        List<Book> SearchForNewBook(string title, string author, bool getAllEditions = true);
-        List<Book> SearchByIsbn(string isbn);
-        List<Book> SearchByAsin(string asin);
-        List<Book> SearchByGoodreadsBookId(int goodreadsId, bool getAllEditions);
+        List<Book> SearchForNewBook(string title, string author, bool getAllEditions = true, LibrarySection section = LibrarySection.Books);
+        List<Book> SearchByIsbn(string isbn, LibrarySection section = LibrarySection.Books);
+        List<Book> SearchByAsin(string asin, LibrarySection section = LibrarySection.Books);
+        List<Book> SearchByGoodreadsBookId(int goodreadsId, bool getAllEditions, LibrarySection section = LibrarySection.Books);
     }
 }

@@ -10,6 +10,7 @@ using NzbDrone.Core.Books;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
+using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Test.Common;
 
@@ -84,6 +85,26 @@ namespace NzbDrone.Core.Test.MusicTests
             var author = Subject.AddAuthor(newAuthor);
 
             author.Path.Should().Be(Path.Combine(newAuthor.RootFolderPath, _fakeAuthor.Name));
+        }
+
+        [Test]
+        public void should_not_add_audiobook_author_to_a_books_folder()
+        {
+            var newAuthor = new Author
+            {
+                ForeignAuthorId = "audiobook-58",
+                RootFolderPath = @"C:\Test\Music"
+            };
+
+            _fakeAuthor.ForeignAuthorId = "audiobook-58";
+            GivenValidAuthor(newAuthor.ForeignAuthorId);
+            GivenValidPath();
+
+            Mocker.GetMock<IRootFolderService>()
+                  .Setup(s => s.GetBestRootFolder(It.IsAny<string>()))
+                  .Returns(new RootFolder { Path = newAuthor.RootFolderPath, Section = LibrarySection.Books });
+
+            Assert.Throws<ValidationException>(() => Subject.AddAuthor(newAuthor));
         }
 
         [Test]

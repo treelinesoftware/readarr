@@ -13,6 +13,7 @@ using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Goodreads;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.ImportLists
 {
@@ -28,6 +29,7 @@ namespace NzbDrone.Core.ImportLists
         private readonly IEditionService _editionService;
         private readonly IAddAuthorService _addAuthorService;
         private readonly IAddBookService _addBookService;
+        private readonly IRootFolderService _rootFolderService;
         private readonly IEventAggregator _eventAggregator;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
@@ -42,6 +44,7 @@ namespace NzbDrone.Core.ImportLists
                                      IEditionService editionService,
                                      IAddAuthorService addAuthorService,
                                      IAddBookService addBookService,
+                                     IRootFolderService rootFolderService,
                                      IEventAggregator eventAggregator,
                                      IManageCommandQueue commandQueueManager,
                                      Logger logger)
@@ -56,6 +59,7 @@ namespace NzbDrone.Core.ImportLists
             _editionService = editionService;
             _addAuthorService = addAuthorService;
             _addBookService = addBookService;
+            _rootFolderService = rootFolderService;
             _eventAggregator = eventAggregator;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
@@ -110,6 +114,7 @@ namespace NzbDrone.Core.ImportLists
                         MapBookReport(report);
                     }
 
+                    SetSection(importList, report);
                     ProcessBookReport(importList, report, listExclusions, booksToAdd, authorsToAdd);
                 }
                 else if (report.Author.IsNotNullOrWhiteSpace() || report.AuthorGoodreadsId.IsNotNullOrWhiteSpace())
@@ -119,6 +124,7 @@ namespace NzbDrone.Core.ImportLists
                         MapAuthorReport(report);
                     }
 
+                    SetSection(importList, report);
                     ProcessAuthorReport(importList, report, listExclusions, authorsToAdd);
                 }
             }
@@ -137,6 +143,15 @@ namespace NzbDrone.Core.ImportLists
             }
 
             return processed;
+        }
+
+        private void SetSection(ImportListDefinition importList, ImportListItemInfo report)
+        {
+            var section = _rootFolderService.GetBestRootFolder(importList.RootFolderPath)?.Section ?? LibrarySection.Books;
+
+            report.AuthorGoodreadsId = LibrarySections.ToSectionId(report.AuthorGoodreadsId, section);
+            report.BookGoodreadsId = LibrarySections.ToSectionId(report.BookGoodreadsId, section);
+            report.EditionGoodreadsId = LibrarySections.ToSectionId(report.EditionGoodreadsId, section);
         }
 
         private void MapBookReport(ImportListItemInfo report)

@@ -9,6 +9,7 @@ import Link from 'Components/Link/Link';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import dimensions from 'Styles/Variables/dimensions';
 import fonts from 'Styles/Variables/fonts';
+import { getProviderId } from 'Utilities/Library/librarySections';
 import stripHtml from 'Utilities/String/stripHtml';
 import translate from 'Utilities/String/translate';
 import AddNewAuthorModal from './AddNewAuthorModal';
@@ -70,6 +71,7 @@ class AddNewAuthorSearchResult extends Component {
 
   render() {
     const {
+      section,
       foreignAuthorId,
       titleSlug,
       authorName,
@@ -147,7 +149,7 @@ class AddNewAuthorSearchResult extends Component {
 
                 <Link
                   className={styles.mbLink}
-                  to={`https://goodreads.com/author/show/${foreignAuthorId}`}
+                  to={`https://goodreads.com/author/show/${getProviderId(foreignAuthorId)}`}
                   onPress={this.onMBLinkPress}
                 >
                   <Icon
@@ -201,6 +203,7 @@ class AddNewAuthorSearchResult extends Component {
         <AddNewAuthorModal
           isOpen={isNewAddAuthorModalOpen && !isExistingAuthor}
           foreignAuthorId={foreignAuthorId}
+          librarySection={section}
           authorName={authorName}
           disambiguation={disambiguation}
           year={year}
@@ -214,6 +217,7 @@ class AddNewAuthorSearchResult extends Component {
 }
 
 AddNewAuthorSearchResult.propTypes = {
+  section: PropTypes.string.isRequired,
   foreignAuthorId: PropTypes.string.isRequired,
   titleSlug: PropTypes.string.isRequired,
   authorName: PropTypes.string.isRequired,

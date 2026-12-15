@@ -270,7 +270,11 @@ namespace NzbDrone.Core.MediaFiles
                 _logger.Trace("{0} files were found in {1}", filesOnDisk.Count(), path);
             }
 
-            var mediaFileList = filesOnDisk.Where(file => MediaFileExtensions.AllExtensions.Contains(file.Extension))
+            var extensions = rootFolder?.Section == LibrarySection.Audiobooks
+                ? MediaFileExtensions.AudioExtensions
+                : MediaFileExtensions.AllExtensions;
+
+            var mediaFileList = filesOnDisk.Where(file => extensions.Contains(file.Extension))
                 .ToArray();
 
             _logger.Debug("{0} book files were found in {1}", mediaFileList.Length, path);

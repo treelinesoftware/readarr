@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
+import { AUDIOBOOKS, filterByLibrarySection } from 'Utilities/Library/librarySections';
 import RootFolderSelectInput from './RootFolderSelectInput';
 
 const ADD_NEW_KEY = 'addNew';
@@ -10,12 +11,13 @@ function createMapStateToProps() {
   return createSelector(
     (state) => state.settings.rootFolders,
     (state, { includeNoChange }) => includeNoChange,
-    (rootFolders, includeNoChange) => {
-      const values = rootFolders.items.map((rootFolder) => {
+    (state, { librarySection }) => librarySection,
+    (rootFolders, includeNoChange, librarySection) => {
+      const values = filterByLibrarySection(rootFolders.items, librarySection).map((rootFolder) => {
         return {
           key: rootFolder.path,
           value: rootFolder.path,
-          name: rootFolder.name,
+          name: !librarySection && rootFolder.section === AUDIOBOOKS ? `${rootFolder.name} (Audiobooks)` : rootFolder.name,
           freeSpace: rootFolder.freeSpace
         };
       });
@@ -112,6 +114,7 @@ RootFolderSelectInputConnector.propTypes = {
   value: PropTypes.string,
   values: PropTypes.arrayOf(PropTypes.object).isRequired,
   includeNoChange: PropTypes.bool.isRequired,
+  librarySection: PropTypes.string,
   onChange: PropTypes.func.isRequired
 };
 

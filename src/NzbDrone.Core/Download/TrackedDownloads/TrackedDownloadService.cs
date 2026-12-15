@@ -156,7 +156,8 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     if (parsedBookInfo == null ||
                         trackedDownload.RemoteBook == null ||
                         trackedDownload.RemoteBook.Author == null ||
-                        trackedDownload.RemoteBook.Books.Empty())
+                        trackedDownload.RemoteBook.Books.Empty() ||
+                        (firstHistoryItem.Author != null && trackedDownload.RemoteBook.Author.Section != firstHistoryItem.Author.Section))
                     {
                         // Try parsing the original source title and if that fails, try parsing it as a special
                         var historyAuthor = firstHistoryItem.Author;

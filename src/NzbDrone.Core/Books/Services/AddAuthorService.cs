@@ -11,6 +11,7 @@ using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.Books
 {
@@ -27,6 +28,7 @@ namespace NzbDrone.Core.Books
         private readonly IProvideAuthorInfo _authorInfo;
         private readonly IBuildFileNames _fileNameBuilder;
         private readonly IAddAuthorValidator _addAuthorValidator;
+        private readonly IRootFolderService _rootFolderService;
         private readonly Logger _logger;
 
         public AddAuthorService(IAuthorService authorService,
@@ -34,6 +36,7 @@ namespace NzbDrone.Core.Books
                                 IProvideAuthorInfo authorInfo,
                                 IBuildFileNames fileNameBuilder,
                                 IAddAuthorValidator addAuthorValidator,
+                                IRootFolderService rootFolderService,
                                 Logger logger)
         {
             _authorService = authorService;
@@ -41,6 +44,7 @@ namespace NzbDrone.Core.Books
             _authorInfo = authorInfo;
             _fileNameBuilder = fileNameBuilder;
             _addAuthorValidator = addAuthorValidator;
+            _rootFolderService = rootFolderService;
             _logger = logger;
         }
 
@@ -140,6 +144,16 @@ namespace NzbDrone.Core.Books
                     }
                     while (_authorService.AuthorPathExists(path));
                 }
+            }
+
+            var rootFolder = _rootFolderService.GetBestRootFolder(path);
+
+            if (rootFolder != null && rootFolder.Section != newAuthor.Section)
+            {
+                throw new ValidationException(new List<ValidationFailure>
+                                              {
+                                                  new ValidationFailure("RootFolderPath", $"This folder is for {rootFolder.Section}, not {newAuthor.Section}", rootFolder.Path)
+                                              });
             }
 
             newAuthor.Path = path;

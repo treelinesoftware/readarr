@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.IndexerSearch.Definitions;
 
 namespace NzbDrone.Core.Indexers.Newznab
@@ -32,6 +33,15 @@ namespace NzbDrone.Core.Indexers.Newznab
             }
         }
 
+        private IEnumerable<int> AllCategories => Settings.Categories.Concat(Settings.AudiobookCategories ?? Enumerable.Empty<int>()).Distinct();
+
+        private IEnumerable<int> GetCategories(SearchCriteriaBase searchCriteria)
+        {
+            return searchCriteria.Author?.Section == LibrarySection.Audiobooks
+                ? Settings.AudiobookCategories ?? Enumerable.Empty<int>()
+                : Settings.Categories;
+        }
+
         protected virtual bool SupportsBookSearch => false;
 
         public virtual IndexerPageableRequestChain GetRecentRequests()
@@ -42,11 +52,11 @@ namespace NzbDrone.Core.Indexers.Newznab
 
             if (capabilities.SupportedBookSearchParameters != null)
             {
-                pageableRequests.Add(GetPagedRequests(MaxPages, Settings.Categories, "book", ""));
+                pageableRequests.Add(GetPagedRequests(MaxPages, AllCategories, "book", ""));
             }
             else if (capabilities.SupportedSearchParameters != null)
             {
-                pageableRequests.Add(GetPagedRequests(MaxPages, Settings.Categories, "search", ""));
+                pageableRequests.Add(GetPagedRequests(MaxPages, AllCategories, "search", ""));
             }
 
             return pageableRequests;
@@ -68,12 +78,12 @@ namespace NzbDrone.Core.Indexers.Newznab
                 pageableRequests.AddTier();
 
                 pageableRequests.Add(GetPagedRequests(MaxPages,
-                    Settings.Categories,
+                    GetCategories(searchCriteria),
                     "search",
                     NewsnabifyTitle($"&q={searchCriteria.BookQuery}+{searchCriteria.AuthorQuery}")));
 
                 pageableRequests.Add(GetPagedRequests(MaxPages,
-                    Settings.Categories,
+                    GetCategories(searchCriteria),
                     "search",
                     NewsnabifyTitle($"&q={searchCriteria.AuthorQuery}+{searchCriteria.BookQuery}")));
             }
@@ -97,7 +107,7 @@ namespace NzbDrone.Core.Indexers.Newznab
                 pageableRequests.AddTier();
 
                 pageableRequests.Add(GetPagedRequests(MaxPages,
-                    Settings.Categories,
+                    GetCategories(searchCriteria),
                     "search",
                     NewsnabifyTitle($"&q={searchCriteria.AuthorQuery}")));
             }
@@ -109,7 +119,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             chain.AddTier();
 
-            chain.Add(GetPagedRequests(MaxPages, Settings.Categories, "book", $"{parameters}"));
+            chain.Add(GetPagedRequests(MaxPages, GetCategories(searchCriteria), "book", $"{parameters}"));
         }
 
         private IEnumerable<IndexerRequest> GetPagedRequests(int maxPages, IEnumerable<int> categories, string searchType, string parameters)

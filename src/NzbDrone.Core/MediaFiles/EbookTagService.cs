@@ -229,7 +229,7 @@ namespace NzbDrone.Core.MediaFiles
                     {
                         { "isbn", edition.Isbn13 },
                         { "asin", edition.Asin },
-                        { "goodreads", edition.ForeignEditionId }
+                        { "goodreads", LibrarySections.ToProviderId(edition.ForeignEditionId) }
                     },
                     Series = series?.Title,
                     Position = seriesIndex

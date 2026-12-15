@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import { saveRootFolder, setRootFolderValue } from 'Store/Actions/settingsActions';
 import createProviderSettingsSelector from 'Store/Selectors/createProviderSettingsSelector';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import EditRootFolderModalContent from './EditRootFolderModalContent';
 
 function createMapStateToProps() {
@@ -34,6 +35,14 @@ class EditRootFolderModalContentConnector extends Component {
   //
   // Lifecycle
 
+  componentDidMount() {
+    const { id, librarySection } = this.props;
+
+    if (!id && librarySection) {
+      this.props.setRootFolderValue({ name: 'section', value: librarySection });
+    }
+  }
+
   componentDidUpdate(prevProps, prevState) {
     if (prevProps.isSaving && !this.props.isSaving && !this.props.saveError) {
       this.props.onModalClose();
@@ -45,6 +54,11 @@ class EditRootFolderModalContentConnector extends Component {
 
   onInputChange = ({ name, value }) => {
     this.props.setRootFolderValue({ name, value });
+
+    // Calibre only handles ebooks, and its settings are hidden for audiobooks
+    if (name === 'section' && value === AUDIOBOOKS) {
+      this.props.setRootFolderValue({ name: 'isCalibreLibrary', value: false });
+    }
   }
 
   onSavePress = () => {
@@ -71,6 +85,7 @@ class EditRootFolderModalContentConnector extends Component {
 
 EditRootFolderModalContentConnector.propTypes = {
   id: PropTypes.number,
+  librarySection: PropTypes.string,
   isFetching: PropTypes.bool.isRequired,
   isSaving: PropTypes.bool.isRequired,
   saveError: PropTypes.object,

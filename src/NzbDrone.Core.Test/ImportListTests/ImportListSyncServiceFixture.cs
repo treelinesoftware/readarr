@@ -161,7 +161,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             Subject.Execute(new ImportListSyncCommand());
 
             Mocker.GetMock<ISearchForNewAuthor>()
-                .Verify(v => v.SearchForNewAuthor(It.IsAny<string>()), Times.Never());
+                .Verify(v => v.SearchForNewAuthor(It.IsAny<string>(), It.IsAny<LibrarySection>()), Times.Never());
         }
 
         [Test]

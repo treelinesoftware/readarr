@@ -61,6 +61,7 @@ import {
   faFilter as fasFilter,
   faFolderOpen as fasFolderOpen,
   faForward as fasForward,
+  faHeadphones as fasHeadphones,
   faHeart as fasHeart,
   faHistory as fasHistory,
   faHome as fasHome,
@@ -196,6 +197,7 @@ export const SAVE = fasSave;
 export const SCHEDULED = farClock;
 export const SCORE = fasUserPlus;
 export const SEARCH = fasSearch;
+export const AUDIOBOOK = fasHeadphones;
 export const AUTHOR_CONTINUING = fasPlay;
 export const AUTHOR_ENDED = fasStop;
 export const SETTINGS = fasCogs;

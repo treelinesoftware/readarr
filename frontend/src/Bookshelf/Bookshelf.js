@@ -405,7 +405,10 @@ class Bookshelf extends Component {
 
             {
               !error && isPopulated && !items.length &&
-                <NoAuthor totalItems={totalItems} />
+                <NoAuthor
+                  totalItems={totalItems}
+                  librarySection={this.props.librarySection}
+                />
             }
           </PageContentBody>
 
@@ -430,6 +433,7 @@ class Bookshelf extends Component {
 }
 
 Bookshelf.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   isFetching: PropTypes.bool.isRequired,
   isPopulated: PropTypes.bool.isRequired,
   error: PropTypes.object,

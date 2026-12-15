@@ -23,6 +23,7 @@ namespace Readarr.Api.V1.Author
         public string AuthorName { get; set; }
         public string AuthorNameLastFirst { get; set; }
         public string ForeignAuthorId { get; set; }
+        public LibrarySection Section { get; set; }
         public string TitleSlug { get; set; }
         public string Overview { get; set; }
         public string Disambiguation { get; set; }
@@ -95,6 +96,7 @@ namespace Readarr.Api.V1.Author
 
                 CleanName = model.CleanName,
                 ForeignAuthorId = model.Metadata.Value.ForeignAuthorId,
+                Section = model.Section,
                 TitleSlug = model.Metadata.Value.TitleSlug,
 
                 // Root folder path is now calculated from the author path

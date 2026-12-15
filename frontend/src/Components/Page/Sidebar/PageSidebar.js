@@ -10,6 +10,7 @@ import { icons } from 'Helpers/Props';
 import locationShape from 'Helpers/Props/Shapes/locationShape';
 import dimensions from 'Styles/Variables/dimensions';
 import HealthStatusConnector from 'System/Status/Health/HealthStatusConnector';
+import { isAudiobookPath } from 'Utilities/Library/librarySections';
 import MessagesConnector from './Messages/MessagesConnector';
 import PageSidebarItem from './PageSidebarItem';
 import styles from './PageSidebar.css';
@@ -43,6 +44,30 @@ const links = [
       {
         title: 'Unmapped Files',
         to: '/unmapped'
+      }
+    ]
+  },
+
+  {
+    iconName: icons.AUDIOBOOK,
+    title: 'Audiobooks',
+    to: '/audiobooks',
+    children: [
+      {
+        title: 'Authors',
+        to: '/audiobooks/authors'
+      },
+      {
+        title: 'Books',
+        to: '/audiobooks/books'
+      },
+      {
+        title: 'Add New',
+        to: '/audiobooks/add'
+      },
+      {
+        title: 'Bookshelf',
+        to: '/audiobooks/shelf'
       }
     ]
   },
@@ -177,6 +202,11 @@ const links = [
 ];
 
 function getActiveParent(pathname) {
+  // Author and book pages share their address between the sections
+  if (isAudiobookPath(pathname)) {
+    return '/audiobooks';
+  }
+
   let activeParent = links[0].to;
 
   links.forEach((link) => {

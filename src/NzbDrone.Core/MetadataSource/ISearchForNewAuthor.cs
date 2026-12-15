@@ -5,6 +5,6 @@ namespace NzbDrone.Core.MetadataSource
 {
     public interface ISearchForNewAuthor
     {
-        List<Author> SearchForNewAuthor(string title);
+        List<Author> SearchForNewAuthor(string title, LibrarySection section = LibrarySection.Books);
     }
 }

@@ -59,6 +59,7 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             ApiPath = "/api";
             Categories = new[] { 3030, 7020, 8010 };
+            AudiobookCategories = new[] { 3030 };
         }
 
         [FieldDefinition(0, Label = "URL")]
@@ -73,13 +74,16 @@ namespace NzbDrone.Core.Indexers.Newznab
         [FieldDefinition(3, Label = "Categories", Type = FieldType.Select, SelectOptionsProviderAction = "newznabCategories", HelpText = "Drop down list; at least one category must be selected.")]
         public IEnumerable<int> Categories { get; set; }
 
-        [FieldDefinition(4, Type = FieldType.Number, Label = "Early Download Limit", HelpText = "Time before release date Readarr will download from this indexer, empty is no limit", Unit = "days", Advanced = true)]
+        [FieldDefinition(4, Label = "Audiobook Categories", Type = FieldType.Select, SelectOptionsProviderAction = "newznabCategories", HelpText = "Where to look for authors and books in the Audiobooks section. Leave empty to not use this indexer for audiobooks.")]
+        public IEnumerable<int> AudiobookCategories { get; set; }
+
+        [FieldDefinition(5, Type = FieldType.Number, Label = "Early Download Limit", HelpText = "Time before release date Readarr will download from this indexer, empty is no limit", Unit = "days", Advanced = true)]
         public int? EarlyReleaseLimit { get; set; }
 
-        [FieldDefinition(5, Label = "Additional Parameters", HelpText = "Additional Newznab parameters", Advanced = true)]
+        [FieldDefinition(6, Label = "Additional Parameters", HelpText = "Additional Newznab parameters", Advanced = true)]
         public string AdditionalParameters { get; set; }
 
-        // Field 6 is used by TorznabSettings MinimumSeeders
+        // Field 7 is used by TorznabSettings MinimumSeeders
         // If you need to add another field here, update TorznabSettings as well and this comment
         public virtual NzbDroneValidationResult Validate()
         {

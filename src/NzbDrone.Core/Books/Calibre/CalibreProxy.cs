@@ -14,6 +14,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Serializer;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles;
@@ -261,7 +262,7 @@ namespace NzbDrone.Core.Books.Calibre
                     {
                         { "isbn", edition.Isbn13 },
                         { "asin", edition.Asin },
-                        { "goodreads", edition.ForeignEditionId }
+                        { "goodreads", LibrarySections.ToProviderId(edition.ForeignEditionId) }
                     },
                     Series = series?.Title,
                     SeriesIndex = seriesIndex

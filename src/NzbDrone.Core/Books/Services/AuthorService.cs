@@ -19,7 +19,9 @@ namespace NzbDrone.Core.Books
         List<Author> AddAuthors(List<Author> newAuthors, bool doRefresh);
         Author FindById(string foreignAuthorId);
         Author FindByName(string title);
+        Author FindByName(string title, LibrarySection section);
         Author FindByNameInexact(string title);
+        Author FindByNameInexact(string title, LibrarySection section);
         List<Author> GetCandidates(string title);
         List<Author> GetReportCandidates(string reportTitle);
         void DeleteAuthor(int authorId, bool deleteFiles, bool addImportListExclusion = false);
@@ -91,7 +93,12 @@ namespace NzbDrone.Core.Books
 
         public Author FindByName(string title)
         {
-            return _authorRepository.FindByName(title.CleanAuthorName());
+            return FindByName(title, LibrarySection.Books);
+        }
+
+        public Author FindByName(string title, LibrarySection section)
+        {
+            return _authorRepository.FindByName(title.CleanAuthorName(), section);
         }
 
         public List<Tuple<Func<Author, string, double>, string>> AuthorScoringFunctions(string title, string cleanTitle)
@@ -108,7 +115,12 @@ namespace NzbDrone.Core.Books
 
         public Author FindByNameInexact(string title)
         {
-            var authors = GetAllAuthors();
+            return FindByNameInexact(title, LibrarySection.Books);
+        }
+
+        public Author FindByNameInexact(string title, LibrarySection section)
+        {
+            var authors = GetAllAuthors().Where(x => x.Section == section).ToList();
 
             foreach (var func in AuthorScoringFunctions(title, title.CleanAuthorName()))
             {

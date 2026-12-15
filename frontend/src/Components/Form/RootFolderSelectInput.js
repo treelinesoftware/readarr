@@ -64,6 +64,7 @@ class RootFolderSelectInput extends Component {
   render() {
     const {
       value,
+      librarySection,
       ...otherProps
     } = this.props;
 
@@ -78,6 +79,7 @@ class RootFolderSelectInput extends Component {
         />
 
         <EditRootFolderModalConnector
+          librarySection={librarySection}
           isOpen={this.state.isAddNewRootFolderModalOpen}
           onModalClose={this.onAddRootFolderModalClose}
           onRootFolderAdded={this.onNewRootFolderSelect}
@@ -91,6 +93,7 @@ RootFolderSelectInput.propTypes = {
   name: PropTypes.string.isRequired,
   value: PropTypes.string,
   values: PropTypes.arrayOf(PropTypes.object).isRequired,
+  librarySection: PropTypes.string,
   isSaving: PropTypes.bool.isRequired,
   saveError: PropTypes.object,
   onChange: PropTypes.func.isRequired

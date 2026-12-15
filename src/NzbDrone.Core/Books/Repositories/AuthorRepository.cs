@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Books
     public interface IAuthorRepository : IBasicRepository<Author>
     {
         bool AuthorPathExists(string path);
-        Author FindByName(string cleanName);
+        Author FindByName(string cleanName, LibrarySection section = LibrarySection.Books);
         Author FindById(string foreignAuthorId);
         Dictionary<int, string> AllAuthorPaths();
         Author GetAuthorByMetadataId(int authorMetadataId);
@@ -49,11 +49,11 @@ namespace NzbDrone.Core.Books
             return Query(Builder().Where<AuthorMetadata>(m => m.ForeignAuthorId == foreignAuthorId)).SingleOrDefault();
         }
 
-        public Author FindByName(string cleanName)
+        public Author FindByName(string cleanName, LibrarySection section = LibrarySection.Books)
         {
             cleanName = cleanName.ToLowerInvariant();
 
-            return Query(s => s.CleanName == cleanName).ExclusiveOrDefault();
+            return Query(s => s.CleanName == cleanName).Where(x => x.Section == section).ExclusiveOrDefault();
         }
 
         public Dictionary<int, string> AllAuthorPaths()

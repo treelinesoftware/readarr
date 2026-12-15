@@ -45,7 +45,27 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             var page = results.GetAllTiers().First().First();
 
-            page.Url.Query.Should().Contain("&cat=1,2&");
+            page.Url.Query.Should().Contain("&cat=1,2,3030&");
+        }
+
+        [TestCase("58", "&cat=1,2&")]
+        [TestCase("audiobook-58", "&cat=3030&")]
+        public void should_search_the_categories_of_the_authors_section(string foreignAuthorId, string expected)
+        {
+            _singleBookSearchCriteria.Author.ForeignAuthorId = foreignAuthorId;
+
+            var results = Subject.GetSearchRequests(_singleBookSearchCriteria);
+
+            results.GetAllTiers().First().First().Url.Query.Should().Contain(expected);
+        }
+
+        [Test]
+        public void should_not_search_for_audiobooks_without_audiobook_categories()
+        {
+            Subject.Settings.AudiobookCategories = System.Array.Empty<int>();
+            _singleBookSearchCriteria.Author.ForeignAuthorId = "audiobook-58";
+
+            Subject.GetSearchRequests(_singleBookSearchCriteria).GetAllTiers().SelectMany(x => x).Should().BeEmpty();
         }
 
         [Test]

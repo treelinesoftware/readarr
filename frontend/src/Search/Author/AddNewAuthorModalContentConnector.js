@@ -5,6 +5,7 @@ import { createSelector } from 'reselect';
 import { addAuthor, setAuthorAddDefault } from 'Store/Actions/searchActions';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
 import selectSettings from 'Store/Selectors/selectSettings';
+import getAddDefaults, { getFolderProfiles } from 'Utilities/Library/getAddDefaults';
 import AddNewAuthorModalContent from './AddNewAuthorModalContent';
 
 function createMapStateToProps() {
@@ -12,24 +13,28 @@ function createMapStateToProps() {
     (state) => state.search,
     (state) => state.settings.metadataProfiles,
     createDimensionsSelector(),
-    (searchState, metadataProfiles, dimensions) => {
+    (state) => state.settings.rootFolders.items,
+    (state, { librarySection }) => librarySection,
+    (searchState, metadataProfiles, dimensions, rootFolders, librarySection) => {
       const {
         isAdding,
-        addError,
-        authorDefaults
+        addError
       } = searchState;
+
+      const defaults = getAddDefaults(searchState, 'author', librarySection, rootFolders);
 
       const {
         settings,
         validationErrors,
         validationWarnings
-      } = selectSettings(authorDefaults, {}, addError);
+      } = selectSettings(defaults, {}, addError);
 
       return {
         isAdding,
         addError,
         showMetadataProfile: metadataProfiles.items.length > 2, // NONE (not allowed for authors) and one other
         isSmallScreen: dimensions.isSmallScreen,
+        rootFolders,
         validationErrors,
         validationWarnings,
         ...settings
@@ -49,7 +54,10 @@ class AddNewAuthorModalContentConnector extends Component {
   // Listeners
 
   onInputChange = ({ name, value }) => {
-    this.props.setAuthorAddDefault({ [name]: value });
+    const { librarySection, rootFolders } = this.props;
+    const profiles = name === 'rootFolderPath' ? getFolderProfiles(rootFolders, librarySection, value) : {};
+
+    this.props.setAuthorAddDefault({ librarySection, [name]: value, ...profiles });
   }
 
   onAddAuthorPress = (searchForMissingBooks) => {
@@ -90,6 +98,8 @@ class AddNewAuthorModalContentConnector extends Component {
 }
 
 AddNewAuthorModalContentConnector.propTypes = {
+  librarySection: PropTypes.string.isRequired,
+  rootFolders: PropTypes.arrayOf(PropTypes.object).isRequired,
   foreignAuthorId: PropTypes.string.isRequired,
   rootFolderPath: PropTypes.object,
   monitor: PropTypes.object.isRequired,

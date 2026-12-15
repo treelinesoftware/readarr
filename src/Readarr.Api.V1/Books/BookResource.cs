@@ -19,6 +19,7 @@ namespace Readarr.Api.V1.Books
         public string Overview { get; set; }
         public int AuthorId { get; set; }
         public string ForeignBookId { get; set; }
+        public LibrarySection Section { get; set; }
         public string TitleSlug { get; set; }
         public bool Monitored { get; set; }
         public bool AnyEditionOk { get; set; }
@@ -62,6 +63,7 @@ namespace Readarr.Api.V1.Books
                 Id = model.Id,
                 AuthorId = model.AuthorId,
                 ForeignBookId = model.ForeignBookId,
+                Section = model.Section,
                 TitleSlug = model.TitleSlug,
                 Monitored = model.Monitored,
                 AnyEditionOk = model.AnyEditionOk,

@@ -126,6 +126,20 @@ namespace NzbDrone.Core.Test.MusicTests.AuthorRepositoryTests
         }
 
         [Test]
+        public void should_keep_same_author_in_two_sections_apart()
+        {
+            AddAuthor("Frank Herbert", "58");
+            AddAuthor("Frank Herbert", "audiobook-58");
+
+            var cleanName = Parser.Parser.CleanAuthorName("Frank Herbert");
+
+            _authorRepo.FindByName(cleanName, LibrarySection.Books).ForeignAuthorId.Should().Be("58");
+            _authorRepo.FindByName(cleanName, LibrarySection.Audiobooks).ForeignAuthorId.Should().Be("audiobook-58");
+            _authorRepo.FindById("58").Section.Should().Be(LibrarySection.Books);
+            _authorRepo.FindById("audiobook-58").Section.Should().Be(LibrarySection.Audiobooks);
+        }
+
+        [Test]
         public void should_throw_sql_exception_adding_duplicate_author()
         {
             var name = "test";

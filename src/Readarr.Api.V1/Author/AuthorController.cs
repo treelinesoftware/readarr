@@ -95,6 +95,17 @@ namespace Readarr.Api.V1.Author
             PostValidator.RuleFor(s => s.ForeignAuthorId).NotEmpty().SetValidator(authorExistsValidator);
 
             PutValidator.RuleFor(s => s.Path).IsValidPath();
+            PutValidator.RuleFor(s => s.Path)
+                        .Must((resource, path) => IsInOwnSection(resource))
+                        .When(s => s.Path.IsPathValid())
+                        .WithMessage("This folder belongs to a different library section");
+        }
+
+        private bool IsInOwnSection(AuthorResource resource)
+        {
+            var rootFolder = _rootFolderService.GetBestRootFolder(resource.Path);
+
+            return rootFolder == null || rootFolder.Section == LibrarySections.FromForeignId(resource.ForeignAuthorId);
         }
 
         protected override AuthorResource GetResourceById(int id)

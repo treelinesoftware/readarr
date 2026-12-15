@@ -268,6 +268,7 @@ class BookIndex extends Component {
 
   render() {
     const {
+      librarySection,
       isFetching,
       isPopulated,
       error,
@@ -483,7 +484,7 @@ class BookIndex extends Component {
                     {...otherProps}
                   />
 
-                  <BookIndexFooterConnector />
+                  <BookIndexFooterConnector librarySection={librarySection} />
                 </div>
             }
 
@@ -492,6 +493,7 @@ class BookIndex extends Component {
                 <NoAuthor
                   totalItems={totalItems}
                   itemType={'books'}
+                  librarySection={librarySection}
                 />
             }
           </PageContentBody>
@@ -553,6 +555,7 @@ class BookIndex extends Component {
 }
 
 BookIndex.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   isFetching: PropTypes.bool.isRequired,
   isPopulated: PropTypes.bool.isRequired,
   error: PropTypes.object,

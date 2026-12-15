@@ -9,6 +9,7 @@ namespace NzbDrone.Core.RootFolders
     {
         public string Name { get; set; }
         public string Path { get; set; }
+        public LibrarySection Section { get; set; }
         public int DefaultMetadataProfileId { get; set; }
         public int DefaultQualityProfileId { get; set; }
         public MonitorTypes DefaultMonitorOption { get; set; }

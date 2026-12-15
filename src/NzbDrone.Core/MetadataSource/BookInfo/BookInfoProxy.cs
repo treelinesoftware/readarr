@@ -129,9 +129,9 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        public List<object> SearchForNewEntity(string title)
+        public List<object> SearchForNewEntity(string title, LibrarySection section = LibrarySection.Books)
         {
-            var books = SearchForNewBook(title, null, false);
+            var books = SearchForNewBook(title, null, false, section);
 
             var result = new List<object>();
             foreach (var book in books)
@@ -149,9 +149,9 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return result;
         }
 
-        public List<Author> SearchForNewAuthor(string title)
+        public List<Author> SearchForNewAuthor(string title, LibrarySection section = LibrarySection.Books)
         {
-            var books = SearchForNewBook(title, null);
+            var books = SearchForNewBook(title, null, true, section);
 
             return books
                 .Select(x => x.Author.Value)
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 .ToList();
         }
 
-        public List<Book> SearchForNewBook(string title, string author, bool getAllEditions = true)
+        public List<Book> SearchForNewBook(string title, string author, bool getAllEditions = true, LibrarySection section = LibrarySection.Books)
         {
             var q = title.ToLower().Trim();
             if (author != null)
@@ -193,17 +193,17 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
                         if (prefix == "author")
                         {
-                            return SearchByGoodreadsAuthorId(searchId);
+                            return SearchByGoodreadsAuthorId(searchId, section);
                         }
 
                         if (prefix == "work")
                         {
-                            return SearchByGoodreadsWorkId(searchId);
+                            return SearchByGoodreadsWorkId(searchId, section);
                         }
 
                         if (prefix == "edition")
                         {
-                            return SearchByGoodreadsBookId(searchId, getAllEditions);
+                            return SearchByGoodreadsBookId(searchId, getAllEditions, section);
                         }
                     }
 
@@ -211,7 +211,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                     q = slug;
                 }
 
-                return Search(q, getAllEditions);
+                return Search(q, getAllEditions, section);
             }
             catch (HttpException ex)
             {
@@ -226,17 +226,17 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        public List<Book> SearchByIsbn(string isbn)
+        public List<Book> SearchByIsbn(string isbn, LibrarySection section = LibrarySection.Books)
         {
-            return Search(isbn, true);
+            return Search(isbn, true, section);
         }
 
-        public List<Book> SearchByAsin(string asin)
+        public List<Book> SearchByAsin(string asin, LibrarySection section = LibrarySection.Books)
         {
-            return Search(asin, true);
+            return Search(asin, true, section);
         }
 
-        private List<Book> Search(string query, bool getAllEditions)
+        private List<Book> Search(string query, bool getAllEditions, LibrarySection section)
         {
             List<SearchJsonResource> result;
             try
@@ -258,19 +258,19 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
                 var idMap = result.Select(x => new { AuthorId = x.Author.Id, BookId = x.WorkId })
                     .GroupBy(x => x.AuthorId)
-                    .ToDictionary(x => x.Key, x => x.Select(i => i.BookId.ToString()).ToList());
+                    .ToDictionary(x => x.Key, x => x.Select(i => LibrarySections.ToSectionId(i.BookId.ToString(), section)).ToList());
 
                 List<Book> authorBooks;
                 foreach (var author in idMap.Keys)
                 {
-                    authorBooks = SearchByGoodreadsAuthorId(author);
+                    authorBooks = SearchByGoodreadsAuthorId(author, section);
                     books.AddRange(authorBooks.Where(b => idMap[author].Contains(b.ForeignBookId)));
                 }
 
-                var missingBooks = bookIds.ExceptBy(x => x.ToString(), books, x => x.ForeignBookId, StringComparer.Ordinal).ToList();
+                var missingBooks = bookIds.ExceptBy(x => LibrarySections.ToSectionId(x.ToString(), section), books, x => x.ForeignBookId, StringComparer.Ordinal).ToList();
                 foreach (var book in missingBooks)
                 {
-                    books.AddRange(SearchByGoodreadsWorkId(book));
+                    books.AddRange(SearchByGoodreadsWorkId(book, section));
                 }
 
                 return books;
@@ -287,12 +287,12 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
                 if (ids.Count == 1)
                 {
-                    return SearchByGoodreadsBookId(ids[0], false);
+                    return SearchByGoodreadsBookId(ids[0], false, section);
                 }
 
                 try
                 {
-                    return MapSearchResult(ids);
+                    return MapSearchResult(ids, section);
                 }
                 catch (Exception e)
                 {
@@ -303,11 +303,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        private List<Book> SearchByGoodreadsAuthorId(int id)
+        private List<Book> SearchByGoodreadsAuthorId(int id, LibrarySection section)
         {
             try
             {
-                var authorId = id.ToString();
+                var authorId = LibrarySections.ToSectionId(id.ToString(), section);
                 var result = GetAuthorInfo(authorId);
                 var books = result.Books.Value;
                 var authors = new Dictionary<string, AuthorMetadata> { { authorId, result.Metadata.Value } };
@@ -330,11 +330,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        public List<Book> SearchByGoodreadsWorkId(int id)
+        public List<Book> SearchByGoodreadsWorkId(int id, LibrarySection section = LibrarySection.Books)
         {
             try
             {
-                var tuple = GetBookInfo(id.ToString());
+                var tuple = GetBookInfo(LibrarySections.ToSectionId(id.ToString(), section));
                 AddDbIds(tuple.Item1, tuple.Item2, tuple.Item3.ToDictionary(x => x.ForeignAuthorId));
                 return new List<Book> { tuple.Item2 };
             }
@@ -349,11 +349,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        public List<Book> SearchByGoodreadsBookId(int id, bool getAllEditions)
+        public List<Book> SearchByGoodreadsBookId(int id, bool getAllEditions, LibrarySection section = LibrarySection.Books)
         {
             try
             {
-                var book = GetEditionInfo(id, getAllEditions);
+                var book = GetEditionInfo(id, getAllEditions, section);
 
                 return new List<Book> { book };
             }
@@ -376,8 +376,10 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        private Book GetEditionInfo(int id, bool getAllEditions)
+        private Book GetEditionInfo(int id, bool getAllEditions, LibrarySection section)
         {
+            var foreignEditionId = LibrarySections.ToSectionId(id.ToString(), section);
+
             var httpRequest = _requestBuilder.GetRequestBuilder().Create()
                 .SetSegment("route", $"book/{id}")
                 .Build();
@@ -400,7 +402,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             var location = httpResponse.Headers.GetSingleValue("Location");
             var split = location.Split('/');
             var type = split[0];
-            var newId = split[1];
+            var newId = LibrarySections.ToSectionId(split[1], section);
 
             Book book;
             List<AuthorMetadata> authors;
@@ -409,7 +411,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             {
                 var author = PollAuthor(newId);
 
-                book = author.Books.Value.Where(b => b.Editions.Value.Any(e => e.ForeignEditionId == id.ToString())).FirstOrDefault();
+                book = author.Books.Value.Where(b => b.Editions.Value.Any(e => e.ForeignEditionId == foreignEditionId)).FirstOrDefault();
                 authors = new List<AuthorMetadata> { author.Metadata.Value };
             }
             else if (type == "work")
@@ -424,7 +426,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 throw new NotImplementedException($"Unexpected response from {httpResponse.Request.Url}");
             }
 
-            if (book == null || book.Editions.Value.All(e => e.ForeignEditionId != id.ToString()))
+            if (book == null || book.Editions.Value.All(e => e.ForeignEditionId != foreignEditionId))
             {
                 throw new EditionNotFoundException(id.ToString());
             }
@@ -436,7 +438,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 trimmed.Author.Value.Metadata = book.AuthorMetadata.Value;
                 trimmed.AuthorMetadata = book.AuthorMetadata.Value;
                 trimmed.SeriesLinks = book.SeriesLinks;
-                var edition = book.Editions.Value.SingleOrDefault(e => e.ForeignEditionId == id.ToString());
+                var edition = book.Editions.Value.SingleOrDefault(e => e.ForeignEditionId == foreignEditionId);
 
                 trimmed.Editions = new List<Edition> { edition };
                 book = trimmed;
@@ -448,7 +450,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return book;
         }
 
-        private List<Book> MapSearchResult(List<int> ids)
+        private List<Book> MapSearchResult(List<int> ids, LibrarySection section)
         {
             var httpRequest = _requestBuilder.GetRequestBuilder().Create()
                 .SetSegment("route", $"book/bulk")
@@ -461,32 +463,32 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
             var httpResponse = _httpClient.Post<BulkBookResource>(httpRequest);
 
-            var mapped = MapBulkBook(httpResponse.Resource);
+            var mapped = MapBulkBook(httpResponse.Resource, section);
 
-            var idStr = ids.Select(x => x.ToString()).ToList();
+            var idStr = ids.Select(x => LibrarySections.ToSectionId(x.ToString(), section)).ToList();
 
             return mapped.OrderBy(b => idStr.IndexOf(b.Editions.Value.First().ForeignEditionId)).ToList();
         }
 
-        private List<Book> MapBulkBook(BulkBookResource resource)
+        private List<Book> MapBulkBook(BulkBookResource resource, LibrarySection section)
         {
-            var authors = resource.Authors.Select(MapAuthorMetadata).ToDictionary(x => x.ForeignAuthorId, x => x);
+            var authors = resource.Authors.Select(x => MapAuthorMetadata(x, section)).ToDictionary(x => x.ForeignAuthorId, x => x);
 
-            var series = resource.Series.Select(MapSeries).ToList();
+            var series = resource.Series.Select(x => MapSeries(x, section)).ToList();
 
             var books = new List<Book>();
 
             foreach (var work in resource.Works)
             {
-                var book = MapBook(work);
-                var authorId = work.Books.OrderByDescending(b => b.AverageRating * b.RatingCount).First().Contributors.First().ForeignId.ToString();
+                var book = MapBook(work, section);
+                var authorId = LibrarySections.ToSectionId(work.Books.OrderByDescending(b => b.AverageRating * b.RatingCount).First().Contributors.First().ForeignId.ToString(), section);
 
                 AddDbIds(authorId, book, authors);
 
                 books.Add(book);
             }
 
-            MapSeriesLinks(series, books, resource.Series);
+            MapSeriesLinks(series, books, resource.Series, section);
 
             return books;
         }
@@ -564,7 +566,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             for (var i = 0; i < 60; i++)
             {
                 var httpRequest = _requestBuilder.GetRequestBuilder().Create()
-                    .SetSegment("route", $"author/{foreignAuthorId}")
+                    .SetSegment("route", $"author/{LibrarySections.ToProviderId(foreignAuthorId)}")
                     .Build();
 
                 httpRequest.AllowAutoRedirect = true;
@@ -606,17 +608,18 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 throw new BookInfoException($"Failed to get works for {foreignAuthorId}");
             }
 
-            return MapAuthor(resource);
+            return MapAuthor(resource, LibrarySections.FromForeignId(foreignAuthorId));
         }
 
         private Tuple<string, Book, List<AuthorMetadata>> PollBook(string foreignBookId)
         {
             WorkResource resource = null;
+            var section = LibrarySections.FromForeignId(foreignBookId);
 
             for (var i = 0; i < 60; i++)
             {
                 var httpRequest = _requestBuilder.GetRequestBuilder().Create()
-                    .SetSegment("route", $"work/{foreignBookId}")
+                    .SetSegment("route", $"work/{LibrarySections.ToProviderId(foreignBookId)}")
                     .Build();
 
                 httpRequest.SuppressHttpError = true;
@@ -634,7 +637,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                     var location = httpResponse.Headers.GetSingleValue("Location");
                     var split = location.Split('/');
                     var type = split[0];
-                    var newId = split[1];
+                    var newId = LibrarySections.ToSectionId(split[1], section);
 
                     if (type == "author")
                     {
@@ -683,22 +686,22 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
                 throw new BookInfoException($"Failed to get books for {foreignBookId}");
             }
 
-            var book = MapBook(resource);
-            var authorId = GetAuthorId(resource).ToString();
-            var metadata = resource.Authors.Select(MapAuthorMetadata).ToList();
+            var book = MapBook(resource, section);
+            var authorId = LibrarySections.ToSectionId(GetAuthorId(resource).ToString(), section);
+            var metadata = resource.Authors.Select(x => MapAuthorMetadata(x, section)).ToList();
 
-            var series = resource.Series.Select(MapSeries).ToList();
-            MapSeriesLinks(series, new List<Book> { book }, resource.Series);
+            var series = resource.Series.Select(x => MapSeries(x, section)).ToList();
+            MapSeriesLinks(series, new List<Book> { book }, resource.Series, section);
 
             return Tuple.Create(authorId, book, metadata);
         }
 
-        private static AuthorMetadata MapAuthorMetadata(AuthorResource resource)
+        private static AuthorMetadata MapAuthorMetadata(AuthorResource resource, LibrarySection section)
         {
             var metadata = new AuthorMetadata
             {
-                ForeignAuthorId = resource.ForeignId.ToString(),
-                TitleSlug = resource.ForeignId.ToString(),
+                ForeignAuthorId = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
+                TitleSlug = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
                 Name = resource.Name.CleanSpaces(),
                 Overview = resource.Description,
                 Ratings = new Ratings { Votes = resource.RatingCount, Value = (decimal)resource.AverageRating },
@@ -726,20 +729,20 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return metadata;
         }
 
-        private static Author MapAuthor(AuthorResource resource)
+        private static Author MapAuthor(AuthorResource resource, LibrarySection section)
         {
-            var metadata = MapAuthorMetadata(resource);
+            var metadata = MapAuthorMetadata(resource, section);
 
             var books = resource.Works
                 .Where(x => x.ForeignId > 0 && GetAuthorId(x) == resource.ForeignId)
-                .Select(MapBook)
+                .Select(x => MapBook(x, section))
                 .ToList();
 
             books.ForEach(x => x.AuthorMetadata = metadata);
 
-            var series = resource.Series.Select(MapSeries).ToList();
+            var series = resource.Series.Select(x => MapSeries(x, section)).ToList();
 
-            MapSeriesLinks(series, books, resource.Series);
+            MapSeriesLinks(series, books, resource.Series, section);
 
             var result = new Author
             {
@@ -752,7 +755,7 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return result;
         }
 
-        private static void MapSeriesLinks(List<Series> series, List<Book> books, List<SeriesResource> resource)
+        private static void MapSeriesLinks(List<Series> series, List<Book> books, List<SeriesResource> resource, LibrarySection section)
         {
             var bookDict = books.ToDictionary(x => x.ForeignBookId);
             var seriesDict = series.ToDictionary(x => x.ForeignSeriesId);
@@ -765,11 +768,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             // only take series where there are some works
             foreach (var s in resource.Where(x => x.LinkItems.Any()))
             {
-                if (seriesDict.TryGetValue(s.ForeignId.ToString(), out var curr))
+                if (seriesDict.TryGetValue(LibrarySections.ToSectionId(s.ForeignId.ToString(), section), out var curr))
                 {
-                    curr.LinkItems = s.LinkItems.Where(x => x.ForeignWorkId != 0 && bookDict.ContainsKey(x.ForeignWorkId.ToString())).Select(l => new SeriesBookLink
+                    curr.LinkItems = s.LinkItems.Where(x => x.ForeignWorkId != 0 && bookDict.ContainsKey(LibrarySections.ToSectionId(x.ForeignWorkId.ToString(), section))).Select(l => new SeriesBookLink
                     {
-                        Book = bookDict[l.ForeignWorkId.ToString()],
+                        Book = bookDict[LibrarySections.ToSectionId(l.ForeignWorkId.ToString(), section)],
                         Series = curr,
                         IsPrimary = l.Primary,
                         Position = l.PositionInSeries,
@@ -784,11 +787,11 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             }
         }
 
-        private static Series MapSeries(SeriesResource resource)
+        private static Series MapSeries(SeriesResource resource, LibrarySection section)
         {
             var series = new Series
             {
-                ForeignSeriesId = resource.ForeignId.ToString(),
+                ForeignSeriesId = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
                 Title = resource.Title,
                 Description = resource.Description
             };
@@ -796,13 +799,13 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return series;
         }
 
-        private static Book MapBook(WorkResource resource)
+        private static Book MapBook(WorkResource resource, LibrarySection section)
         {
             var book = new Book
             {
-                ForeignBookId = resource.ForeignId.ToString(),
+                ForeignBookId = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
                 Title = resource.Title,
-                TitleSlug = resource.ForeignId.ToString(),
+                TitleSlug = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
                 CleanTitle = Parser.Parser.CleanAuthorName(resource.Title),
                 ReleaseDate = resource.ReleaseDate,
                 Genres = resource.Genres,
@@ -813,10 +816,13 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
 
             if (resource.Books != null)
             {
-                book.Editions = resource.Books.Select(x => MapEdition(x)).ToList();
+                book.Editions = resource.Books.Select(x => MapEdition(x, section)).ToList();
 
-                // monitor the most popular release
-                var mostPopular = book.Editions.Value.OrderByDescending(x => x.Ratings.Popularity).FirstOrDefault();
+                // monitor the most popular release, which for audiobooks is an audio one if there is any
+                var mostPopular = book.Editions.Value
+                    .OrderByDescending(x => section == LibrarySection.Audiobooks && x.IsAudiobook)
+                    .ThenByDescending(x => x.Ratings.Popularity)
+                    .FirstOrDefault();
                 if (mostPopular != null)
                 {
                     mostPopular.Monitored = true;
@@ -876,12 +882,12 @@ namespace NzbDrone.Core.MetadataSource.BookInfo
             return book;
         }
 
-        private static Edition MapEdition(BookResource resource)
+        private static Edition MapEdition(BookResource resource, LibrarySection section)
         {
             var edition = new Edition
             {
-                ForeignEditionId = resource.ForeignId.ToString(),
-                TitleSlug = resource.ForeignId.ToString(),
+                ForeignEditionId = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
+                TitleSlug = LibrarySections.ToSectionId(resource.ForeignId.ToString(), section),
                 Isbn13 = resource.Isbn13,
                 Asin = resource.Asin,
                 Title = resource.Title.CleanSpaces(),

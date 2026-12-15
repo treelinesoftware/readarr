@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import Link from 'Components/Link/Link';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import styles from './SelectAuthorRow.css';
 
 class SelectAuthorRow extends Component {
@@ -23,6 +24,7 @@ class SelectAuthorRow extends Component {
         onPress={this.onPress}
       >
         {this.props.authorName}
+        {this.props.section === AUDIOBOOKS && ' (Audiobooks)'}
       </Link>
     );
   }
@@ -31,6 +33,7 @@ class SelectAuthorRow extends Component {
 SelectAuthorRow.propTypes = {
   id: PropTypes.number.isRequired,
   authorName: PropTypes.string.isRequired,
+  section: PropTypes.string,
   onAuthorSelect: PropTypes.func.isRequired
 };
 

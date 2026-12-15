@@ -4,6 +4,7 @@ import Card from 'Components/Card';
 import Label from 'Components/Label';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import { kinds } from 'Helpers/Props';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import translate from 'Utilities/String/translate';
 import EditRootFolderModalConnector from './EditRootFolderModalConnector';
 import styles from './RootFolder.css';
@@ -56,6 +57,7 @@ class RootFolder extends Component {
       id,
       name,
       path,
+      section,
       qualityProfile,
       metadataProfile
     } = this.props;
@@ -71,6 +73,10 @@ class RootFolder extends Component {
         </div>
 
         <div className={styles.enabled}>
+          <Label kind={kinds.INFO}>
+            {section === AUDIOBOOKS ? 'Audiobooks' : 'Books'}
+          </Label>
+
           <Label kind={kinds.SUCCESS}>
             {path}
           </Label>
@@ -109,6 +115,7 @@ RootFolder.propTypes = {
   id: PropTypes.number.isRequired,
   name: PropTypes.string.isRequired,
   path: PropTypes.string.isRequired,
+  section: PropTypes.string,
   qualityProfile: PropTypes.object.isRequired,
   metadataProfile: PropTypes.object.isRequired,
   onConfirmDeleteRootFolder: PropTypes.func.isRequired

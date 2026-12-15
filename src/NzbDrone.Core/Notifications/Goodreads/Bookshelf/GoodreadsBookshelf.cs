@@ -4,6 +4,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.MetadataSource.Goodreads;
 using NzbDrone.Core.Validation;
 
@@ -28,7 +29,7 @@ namespace NzbDrone.Core.Notifications.Goodreads
             {
                 // try to find the edition that we need to remove
                 var listBooks = SearchShelf(shelf, importedBook.AuthorMetadata.Value.Name);
-                var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == importedBook.ForeignBookId);
+                var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == LibrarySections.ToProviderId(importedBook.ForeignBookId));
 
                 foreach (var listBook in toRemove)
                 {
@@ -36,7 +37,7 @@ namespace NzbDrone.Core.Notifications.Goodreads
                 }
             }
 
-            var bookId = importedBook.Editions.Value.Single(x => x.Monitored).ForeignEditionId;
+            var bookId = LibrarySections.ToProviderId(importedBook.Editions.Value.Single(x => x.Monitored).ForeignEditionId);
             AddToShelves(bookId, Settings.AddIds);
         }
 
@@ -47,7 +48,7 @@ namespace NzbDrone.Core.Notifications.Goodreads
                 foreach (var shelf in Settings.RemoveIds)
                 {
                     var listBooks = SearchShelf(shelf, deleteMessage.Author.Name);
-                    var toRemove = listBooks.Where(x => deleteMessage.Author.Books.Value.Select(b => b.ForeignBookId).Contains(x.Book.WorkId.ToString()));
+                    var toRemove = listBooks.Where(x => deleteMessage.Author.Books.Value.Select(b => LibrarySections.ToProviderId(b.ForeignBookId)).Contains(x.Book.WorkId.ToString()));
 
                     foreach (var listBook in toRemove)
                     {
@@ -64,7 +65,7 @@ namespace NzbDrone.Core.Notifications.Goodreads
                 foreach (var shelf in Settings.RemoveIds)
                 {
                     var listBooks = SearchShelf(shelf, deleteMessage.Book.Author.Value.Name);
-                    var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == deleteMessage.Book.ForeignBookId);
+                    var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == LibrarySections.ToProviderId(deleteMessage.Book.ForeignBookId));
 
                     foreach (var listBook in toRemove)
                     {
@@ -79,7 +80,7 @@ namespace NzbDrone.Core.Notifications.Goodreads
             foreach (var shelf in Settings.RemoveIds)
             {
                 var listBooks = SearchShelf(shelf, deleteMessage.Book.Author.Value.Name);
-                var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == deleteMessage.Book.ForeignBookId);
+                var toRemove = listBooks.Where(x => x.Book.WorkId.ToString() == LibrarySections.ToProviderId(deleteMessage.Book.ForeignBookId));
 
                 foreach (var listBook in toRemove)
                 {

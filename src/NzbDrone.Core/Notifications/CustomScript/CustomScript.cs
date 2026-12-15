@@ -43,12 +43,12 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_EventType", "Grab");
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
-            environmentVariables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
             environmentVariables.Add("Readarr_Release_BookCount", remoteBook.Books.Count.ToString());
             environmentVariables.Add("Readarr_Release_BookReleaseDates", string.Join(",", remoteBook.Books.Select(e => e.ReleaseDate)));
             environmentVariables.Add("Readarr_Release_BookTitles", string.Join("|", remoteBook.Books.Select(e => e.Title)));
             environmentVariables.Add("Readarr_Release_BookIds", string.Join("|", remoteBook.Books.Select(e => e.Id.ToString())));
-            environmentVariables.Add("Readarr_Release_GRIds", remoteBook.Books.Select(x => x.Editions.Value.Single(e => e.Monitored).ForeignEditionId).ConcatToString("|"));
+            environmentVariables.Add("Readarr_Release_GRIds", remoteBook.Books.Select(x => LibrarySections.ToProviderId(x.Editions.Value.Single(e => e.Monitored).ForeignEditionId)).ConcatToString("|"));
             environmentVariables.Add("Readarr_Release_Title", remoteBook.Release.Title);
             environmentVariables.Add("Readarr_Release_Indexer", remoteBook.Release.Indexer ?? string.Empty);
             environmentVariables.Add("Readarr_Release_Size", remoteBook.Release.Size.ToString());
@@ -71,10 +71,10 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
             environmentVariables.Add("Readarr_Author_Path", author.Path);
-            environmentVariables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
             environmentVariables.Add("Readarr_Book_Id", book.Id.ToString());
             environmentVariables.Add("Readarr_Book_Title", book.Title);
-            environmentVariables.Add("Readarr_Book_GRId", book.Editions.Value.Single(e => e.Monitored).ForeignEditionId.ToString());
+            environmentVariables.Add("Readarr_Book_GRId", LibrarySections.ToProviderId(book.Editions.Value.Single(e => e.Monitored).ForeignEditionId));
             environmentVariables.Add("Readarr_Book_ReleaseDate", book.ReleaseDate.ToString());
             environmentVariables.Add("Readarr_Download_Client", message.DownloadClient ?? string.Empty);
             environmentVariables.Add("Readarr_Download_Id", message.DownloadId ?? string.Empty);
@@ -100,7 +100,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
             environmentVariables.Add("Readarr_Author_Path", author.Path);
-            environmentVariables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
 
             ExecuteScript(environmentVariables);
         }
@@ -114,7 +114,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Name);
             environmentVariables.Add("Readarr_Author_Path", author.Path);
-            environmentVariables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             environmentVariables.Add("Readarr_Author_DeletedFiles", deleteMessage.DeletedFiles.ToString());
 
             ExecuteScript(environmentVariables);
@@ -131,10 +131,10 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Name);
             environmentVariables.Add("Readarr_Author_Path", author.Path);
-            environmentVariables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             environmentVariables.Add("Readarr_Book_Id", book.Id.ToString());
             environmentVariables.Add("Readarr_Book_Title", book.Title);
-            environmentVariables.Add("Readarr_Book_GoodreadsId", book.ForeignBookId);
+            environmentVariables.Add("Readarr_Book_GoodreadsId", LibrarySections.ToProviderId(book.ForeignBookId));
             environmentVariables.Add("Readarr_Book_DeletedFiles", deleteMessage.DeletedFiles.ToString());
 
             ExecuteScript(environmentVariables);
@@ -153,10 +153,10 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Delete_Reason", deleteMessage.Reason.ToString());
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Name);
-            environmentVariables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             environmentVariables.Add("Readarr_Book_Id", book.Id.ToString());
             environmentVariables.Add("Readarr_Book_Title", book.Title);
-            environmentVariables.Add("Readarr_Book_GoodreadsId", book.ForeignBookId);
+            environmentVariables.Add("Readarr_Book_GoodreadsId", LibrarySections.ToProviderId(book.ForeignBookId));
             environmentVariables.Add("Readarr_BookFile_Id", bookFile.Id.ToString());
             environmentVariables.Add("Readarr_BookFile_Path", bookFile.Path);
             environmentVariables.Add("Readarr_BookFile_Quality", bookFile.Quality.Quality.Name);
@@ -165,7 +165,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_BookFile_SceneName", bookFile.SceneName ?? string.Empty);
             environmentVariables.Add("Readarr_BookFile_Edition_Id", edition.Id.ToString());
             environmentVariables.Add("Readarr_BookFile_Edition_Name", edition.Title);
-            environmentVariables.Add("Readarr_BookFile_Edition_GoodreadsId", edition.ForeignEditionId);
+            environmentVariables.Add("Readarr_BookFile_Edition_GoodreadsId", LibrarySections.ToProviderId(edition.ForeignEditionId));
             environmentVariables.Add("Readarr_BookFile_Edition_Isbn13", edition.Isbn13);
             environmentVariables.Add("Readarr_BookFile_Edition_Asin", edition.Asin);
 
@@ -183,10 +183,10 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Readarr_Author_Id", author.Id.ToString());
             environmentVariables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
             environmentVariables.Add("Readarr_Author_Path", author.Path);
-            environmentVariables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            environmentVariables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
             environmentVariables.Add("Readarr_Book_Id", book.Id.ToString());
             environmentVariables.Add("Readarr_Book_Title", book.Title);
-            environmentVariables.Add("Readarr_Book_GRId", book.Editions.Value.Single(e => e.Monitored).ForeignEditionId.ToString());
+            environmentVariables.Add("Readarr_Book_GRId", LibrarySections.ToProviderId(book.Editions.Value.Single(e => e.Monitored).ForeignEditionId));
             environmentVariables.Add("Readarr_Book_ReleaseDate", book.ReleaseDate.ToString());
             environmentVariables.Add("Readarr_BookFile_Id", bookFile.Id.ToString());
             environmentVariables.Add("Readarr_BookFile_Path", bookFile.Path);

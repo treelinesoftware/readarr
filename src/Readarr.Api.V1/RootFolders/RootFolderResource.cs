@@ -12,6 +12,7 @@ namespace Readarr.Api.V1.RootFolders
     {
         public string Name { get; set; }
         public string Path { get; set; }
+        public LibrarySection Section { get; set; }
         public int DefaultMetadataProfileId { get; set; }
         public int DefaultQualityProfileId { get; set; }
         public MonitorTypes DefaultMonitorOption { get; set; }
@@ -48,6 +49,7 @@ namespace Readarr.Api.V1.RootFolders
 
                 Name = model.Name,
                 Path = model.Path,
+                Section = model.Section,
                 DefaultMetadataProfileId = model.DefaultMetadataProfileId,
                 DefaultQualityProfileId = model.DefaultQualityProfileId,
                 DefaultMonitorOption = model.DefaultMonitorOption,
@@ -103,6 +105,7 @@ namespace Readarr.Api.V1.RootFolders
                 Id = resource.Id,
                 Name = resource.Name,
                 Path = resource.Path,
+                Section = resource.Section,
 
                 DefaultMetadataProfileId = resource.DefaultMetadataProfileId,
                 DefaultQualityProfileId = resource.DefaultQualityProfileId,

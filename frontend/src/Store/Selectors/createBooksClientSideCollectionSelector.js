@@ -2,6 +2,7 @@ import _ from 'lodash';
 import { createSelector } from 'reselect';
 import filterCollection from 'Utilities/Array/filterCollection';
 import sortCollection from 'Utilities/Array/sortCollection';
+import { filterByLibrarySection } from 'Utilities/Library/librarySections';
 import createCustomFiltersSelector from './createCustomFiltersSelector';
 
 function createBooksClientSideCollectionSelector(uiSection) {
@@ -10,8 +11,10 @@ function createBooksClientSideCollectionSelector(uiSection) {
     (state) => _.get(state, 'authors'),
     (state) => _.get(state, uiSection),
     createCustomFiltersSelector('books', uiSection),
-    (bookState, authorState, uiSectionState = {}, customFilters) => {
+    (state, props) => (props ? props.librarySection : undefined),
+    (bookState, authorState, uiSectionState = {}, customFilters, librarySection) => {
       const state = Object.assign({}, bookState, uiSectionState, { customFilters });
+      state.items = filterByLibrarySection(state.items, librarySection);
 
       const books = state.items;
       for (const book of books) {

@@ -5,6 +5,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Calibre;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Validation;
@@ -21,9 +22,11 @@ namespace Readarr.Api.V1.RootFolders
     {
         private readonly IRootFolderService _rootFolderService;
         private readonly ICalibreProxy _calibreProxy;
+        private readonly IAuthorService _authorService;
 
         public RootFolderController(IRootFolderService rootFolderService,
                                 ICalibreProxy calibreProxy,
+                                IAuthorService authorService,
                                 IBroadcastSignalRMessage signalRBroadcaster,
                                 RecycleBinValidator recycleBinValidator,
                                 RootFolderValidator rootFolderValidator,
@@ -38,6 +41,7 @@ namespace Readarr.Api.V1.RootFolders
         {
             _rootFolderService = rootFolderService;
             _calibreProxy = calibreProxy;
+            _authorService = authorService;
 
             SharedValidator.RuleFor(c => c.Path)
                 .Cascade(CascadeMode.StopOnFirstFailure)
@@ -57,6 +61,20 @@ namespace Readarr.Api.V1.RootFolders
                 .When(x => x.IsCalibreLibrary)
                 .WithMessage("Calibre library is already configured as a root folder");
 
+            SharedValidator.RuleFor(c => c.IsCalibreLibrary)
+                .Equal(false)
+                .When(x => x.Section == LibrarySection.Audiobooks)
+                .WithMessage("Calibre can only be used for Books");
+
+            SharedValidator.RuleFor(c => c.Path)
+                .Must((resource, path) => !OverlapsOtherSection(resource))
+                .When(x => x.Path.IsPathValid())
+                .WithMessage("Folders for different sections can't be inside each other");
+
+            PutValidator.RuleFor(c => c.Section)
+                .Must((resource, section) => !HasAuthorsInOtherSection(resource))
+                .WithMessage("This folder already has authors in another section. Remove those authors first, or add a different folder");
+
             SharedValidator.RuleFor(c => c.Name)
                 .NotEmpty();
 
@@ -74,6 +92,19 @@ namespace Readarr.Api.V1.RootFolders
 
             SharedValidator.RuleFor(c => c.OutputFormat).Must(x => x.Split(',').All(y => Enum.TryParse<CalibreFormat>(y, true, out _))).When(x => x.OutputFormat.IsNotNullOrWhiteSpace()).WithMessage("Invalid output formats");
             SharedValidator.RuleFor(c => c.OutputProfile).IsEnumName(typeof(CalibreProfile));
+        }
+
+        private bool OverlapsOtherSection(RootFolderResource resource)
+        {
+            return _rootFolderService.All().Any(x => x.Id != resource.Id &&
+                                                     x.Section != resource.Section &&
+                                                     (x.Path.IsParentPath(resource.Path) || resource.Path.IsParentPath(x.Path)));
+        }
+
+        private bool HasAuthorsInOtherSection(RootFolderResource resource)
+        {
+            return _authorService.GetAllAuthors().Any(x => x.Section != resource.Section &&
+                                                           _rootFolderService.GetBestRootFolder(x.Path)?.Id == resource.Id);
         }
 
         private bool CalibreLibraryOnlyUsedOnce(RootFolderResource settings)

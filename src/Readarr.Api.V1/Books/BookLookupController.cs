@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource;
 using Readarr.Http;
@@ -18,9 +19,9 @@ namespace Readarr.Api.V1.Books
         }
 
         [HttpGet]
-        public object Search(string term)
+        public object Search(string term, [FromQuery] LibrarySection section = LibrarySection.Books)
         {
-            var searchResults = _searchProxy.SearchForNewBook(term, null);
+            var searchResults = _searchProxy.SearchForNewBook(term, null, true, section);
             return MapToResource(searchResults).ToList();
         }
 

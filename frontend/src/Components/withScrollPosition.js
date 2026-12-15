@@ -8,8 +8,10 @@ function withScrollPosition(WrappedComponent, scrollPositionKey) {
       history
     } = props;
 
+    const key = typeof scrollPositionKey === 'function' ? scrollPositionKey(props) : scrollPositionKey;
+
     const scrollTop = history.action === 'POP' || (history.location.state && history.location.state.restoreScrollPosition) ?
-      scrollPositions[scrollPositionKey] :
+      scrollPositions[key] :
       0;
 
     return (

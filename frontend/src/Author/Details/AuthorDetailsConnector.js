@@ -17,6 +17,7 @@ import createCommandsSelector from 'Store/Selectors/createCommandsSelector';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
 import createSortedSectionSelector from 'Store/Selectors/createSortedSectionSelector';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
+import { filterByLibrarySection } from 'Utilities/Library/librarySections';
 import { registerPagePopulator, unregisterPagePopulator } from 'Utilities/pagePopulator';
 import AuthorDetails from './AuthorDetails';
 
@@ -109,7 +110,9 @@ function createMapStateToProps() {
     createCommandsSelector(),
     createDimensionsSelector(),
     (titleSlug, books, series, bookFiles, allAuthors, commands, dimensions) => {
-      const sortedAuthor = _.orderBy(allAuthors, 'sortNameLastFirst');
+      const currentAuthor = _.find(allAuthors, { titleSlug });
+      const sectionAuthors = currentAuthor ? filterByLibrarySection(allAuthors, currentAuthor.section) : [];
+      const sortedAuthor = _.orderBy(sectionAuthors, 'sortNameLastFirst');
       const authorIndex = _.findIndex(sortedAuthor, { titleSlug });
       const author = sortedAuthor[authorIndex];
 

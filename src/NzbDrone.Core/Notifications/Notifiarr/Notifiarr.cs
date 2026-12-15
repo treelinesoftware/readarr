@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using FluentValidation.Results;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.HealthCheck;
 
 namespace NzbDrone.Core.Notifications.Notifiarr
@@ -30,12 +31,12 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_EventType", "Grab");
             variables.Add("Readarr_Author_Id", author.Id.ToString());
             variables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
-            variables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            variables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
             variables.Add("Readarr_Release_BookCount", remoteBook.Books.Count.ToString());
             variables.Add("Readarr_Release_BookReleaseDates", string.Join(",", remoteBook.Books.Select(e => e.ReleaseDate)));
             variables.Add("Readarr_Release_BookTitles", string.Join("|", remoteBook.Books.Select(e => e.Title)));
             variables.Add("Readarr_Release_BookIds", string.Join("|", remoteBook.Books.Select(e => e.Id.ToString())));
-            variables.Add("Readarr_Release_GRIds", remoteBook.Books.Select(x => x.Editions.Value.Single(e => e.Monitored).ForeignEditionId).ConcatToString("|"));
+            variables.Add("Readarr_Release_GRIds", remoteBook.Books.Select(x => LibrarySections.ToProviderId(x.Editions.Value.Single(e => e.Monitored).ForeignEditionId)).ConcatToString("|"));
             variables.Add("Readarr_Release_Title", remoteBook.Release.Title);
             variables.Add("Readarr_Release_Indexer", remoteBook.Release.Indexer ?? string.Empty);
             variables.Add("Readarr_Release_Size", remoteBook.Release.Size.ToString());
@@ -58,10 +59,10 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_Author_Id", author.Id.ToString());
             variables.Add("Readarr_Author_Name", author.Metadata.Value.Name);
             variables.Add("Readarr_Author_Path", author.Path);
-            variables.Add("Readarr_Author_GRId", author.Metadata.Value.ForeignAuthorId);
+            variables.Add("Readarr_Author_GRId", LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId));
             variables.Add("Readarr_Book_Id", book.Id.ToString());
             variables.Add("Readarr_Book_Title", book.Title);
-            variables.Add("Readarr_Book_GRId", book.Editions.Value.Single(e => e.Monitored).ForeignEditionId.ToString());
+            variables.Add("Readarr_Book_GRId", LibrarySections.ToProviderId(book.Editions.Value.Single(e => e.Monitored).ForeignEditionId));
             variables.Add("Readarr_Book_ReleaseDate", book.ReleaseDate.ToString());
             variables.Add("Readarr_Download_Client", message.DownloadClient ?? string.Empty);
             variables.Add("Readarr_Download_Id", message.DownloadId ?? string.Empty);
@@ -88,7 +89,7 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_Author_Id", author.Id.ToString());
             variables.Add("Readarr_Author_Name", author.Name);
             variables.Add("Readarr_Author_Path", author.Path);
-            variables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            variables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             variables.Add("Readarr_Author_DeletedFiles", deleteMessage.DeletedFiles.ToString());
 
             _proxy.SendNotification(variables, Settings);
@@ -105,10 +106,10 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_Author_Id", author.Id.ToString());
             variables.Add("Readarr_Author_Name", author.Name);
             variables.Add("Readarr_Author_Path", author.Path);
-            variables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            variables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             variables.Add("Readarr_Book_Id", book.Id.ToString());
             variables.Add("Readarr_Book_Title", book.Title);
-            variables.Add("Readarr_Book_GoodreadsId", book.ForeignBookId);
+            variables.Add("Readarr_Book_GoodreadsId", LibrarySections.ToProviderId(book.ForeignBookId));
             variables.Add("Readarr_Book_DeletedFiles", deleteMessage.DeletedFiles.ToString());
 
             _proxy.SendNotification(variables, Settings);
@@ -127,10 +128,10 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_Delete_Reason", deleteMessage.Reason.ToString());
             variables.Add("Readarr_Author_Id", author.Id.ToString());
             variables.Add("Readarr_Author_Name", author.Name);
-            variables.Add("Readarr_Author_GoodreadsId", author.ForeignAuthorId);
+            variables.Add("Readarr_Author_GoodreadsId", LibrarySections.ToProviderId(author.ForeignAuthorId));
             variables.Add("Readarr_Book_Id", book.Id.ToString());
             variables.Add("Readarr_Book_Title", book.Title);
-            variables.Add("Readarr_Book_GoodreadsId", book.ForeignBookId);
+            variables.Add("Readarr_Book_GoodreadsId", LibrarySections.ToProviderId(book.ForeignBookId));
             variables.Add("Readarr_BookFile_Id", bookFile.Id.ToString());
             variables.Add("Readarr_BookFile_Path", bookFile.Path);
             variables.Add("Readarr_BookFile_Quality", bookFile.Quality.Quality.Name);
@@ -139,7 +140,7 @@ namespace NzbDrone.Core.Notifications.Notifiarr
             variables.Add("Readarr_BookFile_SceneName", bookFile.SceneName ?? string.Empty);
             variables.Add("Readarr_BookFile_Edition_Id", edition.Id.ToString());
             variables.Add("Readarr_BookFile_Edition_Name", edition.Title);
-            variables.Add("Readarr_BookFile_Edition_GoodreadsId", edition.ForeignEditionId);
+            variables.Add("Readarr_BookFile_Edition_GoodreadsId", LibrarySections.ToProviderId(edition.ForeignEditionId));
             variables.Add("Readarr_BookFile_Edition_Isbn13", edition.Isbn13);
             variables.Add("Readarr_BookFile_Edition_Asin", edition.Asin);
 

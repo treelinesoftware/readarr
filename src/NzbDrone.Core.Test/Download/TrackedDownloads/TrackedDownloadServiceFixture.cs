@@ -82,6 +82,44 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         }
 
         [Test]
+        public void should_use_grabbed_author_if_title_matches_the_same_author_in_another_section()
+        {
+            Mocker.GetMock<IHistoryService>()
+                .Setup(s => s.FindByDownloadId("35238"))
+                .Returns(new List<EntityHistory>
+                {
+                    new EntityHistory
+                    {
+                        DownloadId = "35238",
+                        SourceTitle = "Audio Author - Audio Book [2018 - FLAC]",
+                        EventType = EntityHistoryEventType.Grabbed,
+                        Author = new Author { Id = 5, ForeignAuthorId = "audiobook-58" },
+                        AuthorId = 5,
+                        BookId = 4,
+                        Data = new Dictionary<string, string> { { "indexer", "test" } }
+                    }
+                });
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.Map(It.IsAny<ParsedBookInfo>(), null))
+                  .Returns(new RemoteBook { Author = new Author { Id = 1, ForeignAuthorId = "58" }, Books = new List<Book> { new Book { Id = 1 } } });
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.Map(It.IsAny<ParsedBookInfo>(), 5, It.IsAny<IEnumerable<int>>()))
+                  .Returns(new RemoteBook { Author = new Author { Id = 5, ForeignAuthorId = "audiobook-58" }, Books = new List<Book> { new Book { Id = 4 } } });
+
+            var client = new DownloadClientDefinition { Id = 1, Protocol = DownloadProtocol.Torrent };
+            var item = new DownloadClientItem
+            {
+                Title = "Audio Author - Audio Book [2018 - FLAC]",
+                DownloadId = "35238",
+                DownloadClientInfo = new DownloadClientItemClientInfo { Protocol = client.Protocol, Id = client.Id, Name = client.Name }
+            };
+
+            Subject.TrackDownload(client, item).RemoteBook.Author.Id.Should().Be(5);
+        }
+
+        [Test]
         public void should_unmap_tracked_download_if_book_deleted()
         {
             GivenDownloadHistory();

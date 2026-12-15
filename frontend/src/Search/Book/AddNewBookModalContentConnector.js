@@ -5,6 +5,7 @@ import { createSelector } from 'reselect';
 import { addBook, setBookAddDefault } from 'Store/Actions/searchActions';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
 import selectSettings from 'Store/Selectors/selectSettings';
+import getAddDefaults, { getFolderProfiles } from 'Utilities/Library/getAddDefaults';
 import AddNewBookModalContent from './AddNewBookModalContent';
 
 function createMapStateToProps() {
@@ -13,24 +14,28 @@ function createMapStateToProps() {
     (state) => state.search,
     (state) => state.settings.metadataProfiles,
     createDimensionsSelector(),
-    (isExistingAuthor, searchState, metadataProfiles, dimensions) => {
+    (state) => state.settings.rootFolders.items,
+    (state, { librarySection }) => librarySection,
+    (isExistingAuthor, searchState, metadataProfiles, dimensions, rootFolders, librarySection) => {
       const {
         isAdding,
-        addError,
-        bookDefaults
+        addError
       } = searchState;
+
+      const defaults = getAddDefaults(searchState, 'book', librarySection, rootFolders);
 
       const {
         settings,
         validationErrors,
         validationWarnings
-      } = selectSettings(bookDefaults, {}, addError);
+      } = selectSettings(defaults, {}, addError);
 
       return {
         isAdding,
         addError,
         showMetadataProfile: true,
         isSmallScreen: dimensions.isSmallScreen,
+        rootFolders,
         validationErrors,
         validationWarnings,
         ...settings
@@ -50,7 +55,10 @@ class AddNewBookModalContentConnector extends Component {
   // Listeners
 
   onInputChange = ({ name, value }) => {
-    this.props.setBookAddDefault({ [name]: value });
+    const { librarySection, rootFolders } = this.props;
+    const profiles = name === 'rootFolderPath' ? getFolderProfiles(rootFolders, librarySection, value) : {};
+
+    this.props.setBookAddDefault({ librarySection, [name]: value, ...profiles });
   }
 
   onAddBookPress = (searchForNewBook) => {
@@ -91,6 +99,8 @@ class AddNewBookModalContentConnector extends Component {
 }
 
 AddNewBookModalContentConnector.propTypes = {
+  librarySection: PropTypes.string.isRequired,
+  rootFolders: PropTypes.arrayOf(PropTypes.object).isRequired,
   isExistingAuthor: PropTypes.bool.isRequired,
   foreignBookId: PropTypes.string.isRequired,
   rootFolderPath: PropTypes.object,

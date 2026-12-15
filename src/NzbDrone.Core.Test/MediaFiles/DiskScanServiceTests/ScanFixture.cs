@@ -112,6 +112,20 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 }).ToList());
         }
 
+        [TestCase(LibrarySection.Books, 2)]
+        [TestCase(LibrarySection.Audiobooks, 1)]
+        public void should_only_pick_up_audio_in_audiobook_folders(LibrarySection section, int expected)
+        {
+            GivenAuthorFolder();
+            GivenFiles(new[] { Path.Combine(_author.Path, "book.m4b"), Path.Combine(_author.Path, "book.epub") });
+
+            Mocker.GetMock<IRootFolderService>()
+                .Setup(s => s.GetBestRootFolder(It.IsAny<string>()))
+                .Returns(new RootFolder { Path = _rootFolder, Section = section });
+
+            Subject.GetBookFiles(_author.Path).Should().HaveCount(expected);
+        }
+
         [Test]
         public void should_not_scan_if_root_folder_does_not_exist()
         {

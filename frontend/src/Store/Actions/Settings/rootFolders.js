@@ -46,6 +46,7 @@ export default {
     isPopulated: false,
     error: null,
     schema: {
+      section: 'books',
       isCalibreLibrary: false,
       host: 'localhost',
       port: 8080,

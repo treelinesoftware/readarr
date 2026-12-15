@@ -88,6 +88,13 @@ namespace NzbDrone.Core.DecisionEngine
 
                     if (parsedBookInfo != null && !parsedBookInfo.AuthorName.IsNullOrWhiteSpace())
                     {
+                        // the indexer's category can tell audio from text when the title doesn't,
+                        // which decides the library section the release is matched to
+                        if (parsedBookInfo.Quality?.Quality == Quality.Unknown)
+                        {
+                            parsedBookInfo.Quality = QualityParser.ParseQuality(report.Title, null, report.Categories);
+                        }
+
                         var remoteBook = _parsingService.Map(parsedBookInfo, searchCriteria);
 
                         // try parsing again using the search criteria, in case it parsed but parsed incorrectly

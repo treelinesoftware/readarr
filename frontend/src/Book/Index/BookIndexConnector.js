@@ -11,7 +11,12 @@ import scrollPositions from 'Store/scrollPositions';
 import createBookClientSideCollectionItemsSelector from 'Store/Selectors/createBookClientSideCollectionItemsSelector';
 import createCommandExecutingSelector from 'Store/Selectors/createCommandExecutingSelector';
 import createDimensionsSelector from 'Store/Selectors/createDimensionsSelector';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import BookIndex from './BookIndex';
+
+function getScrollPositionKey({ librarySection }) {
+  return librarySection === AUDIOBOOKS ? 'audiobookBookIndex' : 'bookIndex';
+}
 
 function createMapStateToProps() {
   return createSelector(
@@ -101,7 +106,7 @@ class BookIndexConnector extends Component {
   }
 
   onScroll = ({ scrollTop }) => {
-    scrollPositions.bookIndex = scrollTop;
+    scrollPositions[getScrollPositionKey(this.props)] = scrollTop;
   }
 
   //
@@ -120,6 +125,7 @@ class BookIndexConnector extends Component {
 }
 
 BookIndexConnector.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   isSmallScreen: PropTypes.bool.isRequired,
   view: PropTypes.string.isRequired,
   dispatchSetBookView: PropTypes.func.isRequired,
@@ -128,6 +134,6 @@ BookIndexConnector.propTypes = {
 
 export default withScrollPosition(
   connect(createMapStateToProps, createMapDispatchToProps)(BookIndexConnector),
-  'bookIndex'
+  getScrollPositionKey
 );
 

@@ -10,6 +10,8 @@ namespace NzbDrone.Core.Books
 {
     public class Edition : Entity<Edition>
     {
+        private static readonly List<string> AudiobookFormats = new List<string> { "Audiobook", "Audio CD", "Audio Cassette", "Audible Audio", "CD-ROM", "MP3 CD" };
+
         public Edition()
         {
             Overview = string.Empty;
@@ -47,6 +49,9 @@ namespace NzbDrone.Core.Books
         public LazyLoaded<Book> Book { get; set; }
         [MemberwiseEqualityIgnore]
         public LazyLoaded<List<BookFile>> BookFiles { get; set; }
+
+        [MemberwiseEqualityIgnore]
+        public bool IsAudiobook => AudiobookFormats.Contains(Format);
 
         public override string ToString()
         {

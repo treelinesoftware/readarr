@@ -68,6 +68,16 @@ namespace NzbDrone.Common.Http
                     request.Url += new HttpUri(response.Headers.GetSingleValue("Location"));
                     autoRedirectChain.Add(request.Url.ToString());
 
+                    // A 303 points to the result of the request, which has to be fetched with a GET.
+                    // Repeating a POST there can redirect forever, as the metadata server does.
+                    if (response.StatusCode == HttpStatusCode.SeeOther && request.Method != HttpMethod.Head)
+                    {
+                        request.Method = HttpMethod.Get;
+                        request.ContentData = null;
+                        request.ContentSummary = null;
+                        request.Headers.Remove("Content-Type");
+                    }
+
                     _logger.Trace("Redirected to {0}", request.Url);
 
                     if (autoRedirectChain.Count > MaxRedirects)

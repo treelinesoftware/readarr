@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import { clearSearchResults, getSearchResults } from 'Store/Actions/searchActions';
 import { fetchRootFolders } from 'Store/Actions/settingsActions';
+import { filterByLibrarySection } from 'Utilities/Library/librarySections';
 import parseUrl from 'Utilities/String/parseUrl';
 import AddNewItem from './AddNewItem';
 
@@ -11,12 +12,15 @@ function createMapStateToProps() {
   return createSelector(
     (state) => state.search,
     (state) => state.router.location,
-    (search, location) => {
+    (state, { librarySection }) => librarySection,
+    (search, location, librarySection) => {
       const { params } = parseUrl(location.search);
 
       return {
         term: params.term,
-        ...search
+        ...search,
+        // A slow search from the other section can finish after switching to this one
+        items: search.items.filter((item) => filterByLibrarySection([item.author || item.book], librarySection).length)
       };
     }
   );
@@ -63,7 +67,7 @@ class AddNewItemConnector extends Component {
       this.props.clearSearchResults();
     } else {
       this._searchTimeout = setTimeout(() => {
-        this.props.getSearchResults({ term });
+        this.props.getSearchResults({ term, librarySection: this.props.librarySection });
       }, 300);
     }
   }
@@ -93,6 +97,7 @@ class AddNewItemConnector extends Component {
 }
 
 AddNewItemConnector.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   term: PropTypes.string,
   getSearchResults: PropTypes.func.isRequired,
   clearSearchResults: PropTypes.func.isRequired,

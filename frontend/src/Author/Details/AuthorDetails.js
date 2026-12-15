@@ -22,6 +22,7 @@ import InteractiveSearchFilterMenuConnector from 'InteractiveSearch/InteractiveS
 import InteractiveSearchTable from 'InteractiveSearch/InteractiveSearchTable';
 import OrganizePreviewModalConnector from 'Organize/OrganizePreviewModalConnector';
 import RetagPreviewModalConnector from 'Retag/RetagPreviewModalConnector';
+import { getAddNewPath } from 'Utilities/Library/librarySections';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
 import selectAll from 'Utilities/Table/selectAll';
@@ -538,7 +539,7 @@ class AuthorDetails extends Component {
             {translate('TooManyBooks')}
             <Link to='/settings/profiles'> {translate('MetadataProfile')} </Link>
             or manually
-            <Link to={`/add/search?term=${encodeURIComponent(authorName)}`}> {translate('Search')} </Link>
+            <Link to={`${getAddNewPath(this.props.section)}?term=${encodeURIComponent(authorName)}`}> {translate('Search')} </Link>
             for new items!
           </div>
 
@@ -602,6 +603,7 @@ class AuthorDetails extends Component {
 }
 
 AuthorDetails.propTypes = {
+  section: PropTypes.string,
   id: PropTypes.number.isRequired,
   authorName: PropTypes.string.isRequired,
   ratings: PropTypes.object.isRequired,

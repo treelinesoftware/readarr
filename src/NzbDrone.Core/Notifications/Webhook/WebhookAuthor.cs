@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Notifications.Webhook
             Id = author.Id;
             Name = author.Name;
             Path = author.Path;
-            MBId = author.Metadata.Value.ForeignAuthorId;
+            MBId = LibrarySections.ToProviderId(author.Metadata.Value.ForeignAuthorId);
         }
     }
 }

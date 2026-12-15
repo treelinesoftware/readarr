@@ -31,6 +31,7 @@ class AddAuthorOptionsForm extends Component {
 
   render() {
     const {
+      librarySection,
       rootFolderPath,
       monitor,
       monitorNewItems,
@@ -54,6 +55,7 @@ class AddAuthorOptionsForm extends Component {
           <FormInputGroup
             type={inputTypes.ROOT_FOLDER_SELECT}
             name="rootFolderPath"
+            librarySection={librarySection}
             onChange={onInputChange}
             {...rootFolderPath}
           />
@@ -171,6 +173,7 @@ class AddAuthorOptionsForm extends Component {
 }
 
 AddAuthorOptionsForm.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   rootFolderPath: PropTypes.object,
   monitor: PropTypes.object.isRequired,
   monitorNewItems: PropTypes.object.isRequired,

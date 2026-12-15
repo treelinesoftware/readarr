@@ -2,12 +2,14 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import Button from 'Components/Link/Button';
 import { kinds } from 'Helpers/Props';
+import { AUDIOBOOKS, getAddNewPath } from 'Utilities/Library/librarySections';
 import styles from './NoAuthor.css';
 
 function NoAuthor(props) {
   const {
     totalItems,
-    itemType
+    itemType,
+    librarySection
   } = props;
 
   if (totalItems > 0) {
@@ -23,7 +25,11 @@ function NoAuthor(props) {
   return (
     <div>
       <div className={styles.message}>
-        {`No ${itemType} found, to get started you'll want to add a new author or book or add an existing library location (Root Folder) and update.`}
+        {
+          librarySection === AUDIOBOOKS ?
+            'No audiobooks found. To get started, add a root folder with its section set to Audiobooks, or add a new author or audiobook.' :
+            `No ${itemType} found, to get started you'll want to add a new author or book or add an existing library location (Root Folder) and update.`
+        }
       </div>
 
       <div className={styles.buttonContainer}>
@@ -37,7 +43,7 @@ function NoAuthor(props) {
 
       <div className={styles.buttonContainer}>
         <Button
-          to="/add/search"
+          to={getAddNewPath(librarySection)}
           kind={kinds.PRIMARY}
         >
           Add New Author
@@ -49,7 +55,8 @@ function NoAuthor(props) {
 
 NoAuthor.propTypes = {
   totalItems: PropTypes.number.isRequired,
-  itemType: PropTypes.string.isRequired
+  itemType: PropTypes.string.isRequired,
+  librarySection: PropTypes.string
 };
 
 NoAuthor.defaultProps = {

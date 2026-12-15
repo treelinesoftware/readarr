@@ -3,12 +3,14 @@ import React from 'react';
 import AuthorPoster from 'Author/AuthorPoster';
 import Label from 'Components/Label';
 import { kinds } from 'Helpers/Props';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import styles from './AuthorSearchResult.css';
 
 function AuthorSearchResult(props) {
   const {
     match,
     name,
+    section,
     images,
     tags
   } = props;
@@ -32,6 +34,7 @@ function AuthorSearchResult(props) {
       <div className={styles.titles}>
         <div className={styles.title}>
           {name}
+          {section === AUDIOBOOKS && ' (Audiobooks)'}
         </div>
 
         {
@@ -53,6 +56,7 @@ function AuthorSearchResult(props) {
 
 AuthorSearchResult.propTypes = {
   name: PropTypes.string.isRequired,
+  section: PropTypes.string,
   images: PropTypes.arrayOf(PropTypes.object).isRequired,
   tags: PropTypes.arrayOf(PropTypes.object).isRequired,
   match: PropTypes.object.isRequired

@@ -7,6 +7,7 @@ using NLog;
 using NzbDrone.Common;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Books;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Commands;
@@ -25,6 +26,7 @@ namespace NzbDrone.Core.RootFolders
         void Remove(int id);
         RootFolder Get(int id);
         List<RootFolder> AllForTag(int tagId);
+        bool HasSection(LibrarySection section);
         RootFolder GetBestRootFolder(string path);
         string GetBestRootFolderPath(string path);
         string GetBestRootFolderPath(string path, List<RootFolder> allRootFolders);
@@ -142,6 +144,11 @@ namespace NzbDrone.Core.RootFolders
         public List<RootFolder> AllForTag(int tagId)
         {
             return All().Where(r => r.DefaultTags.Contains(tagId)).ToList();
+        }
+
+        public bool HasSection(LibrarySection section)
+        {
+            return All().Any(x => x.Section == section);
         }
 
         public RootFolder GetBestRootFolder(string path)

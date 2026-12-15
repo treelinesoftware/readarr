@@ -8,6 +8,7 @@ import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import { icons } from 'Helpers/Props';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import AddNewAuthorSearchResultConnector from './Author/AddNewAuthorSearchResultConnector';
@@ -80,6 +81,7 @@ class AddNewItem extends Component {
 
   render() {
     const {
+      librarySection,
       error,
       items
     } = this.props;
@@ -88,7 +90,7 @@ class AddNewItem extends Component {
     const isFetching = this.state.isFetching;
 
     return (
-      <PageContent title={translate('AddNewItem')}>
+      <PageContent title={librarySection === AUDIOBOOKS ? 'Add New Audiobook' : translate('AddNewItem')}>
         <PageContentBody>
           <div className={styles.searchContainer}>
             <div className={styles.searchIconContainer}>
@@ -102,7 +104,7 @@ class AddNewItem extends Component {
               className={styles.searchInput}
               name="searchBox"
               value={term}
-              placeholder={translate('SearchBoxPlaceHolder')}
+              placeholder={librarySection === AUDIOBOOKS ? 'Search for an audiobook or author' : translate('SearchBoxPlaceHolder')}
               autoFocus={true}
               onChange={this.onSearchInputChange}
             />
@@ -199,6 +201,7 @@ class AddNewItem extends Component {
 }
 
 AddNewItem.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   term: PropTypes.string,
   isFetching: PropTypes.bool.isRequired,
   error: PropTypes.object,

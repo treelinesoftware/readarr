@@ -7,6 +7,7 @@ using NzbDrone.Core.Books;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.Goodreads;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.MediaFiles.BookImport.Identification
 {
@@ -23,6 +24,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
         private readonly IBookService _bookService;
         private readonly IEditionService _editionService;
         private readonly IMediaFileService _mediaFileService;
+        private readonly IRootFolderService _rootFolderService;
         private readonly Logger _logger;
 
         public CandidateService(ISearchForNewBook bookSearchService,
@@ -30,6 +32,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
                                 IBookService bookService,
                                 IEditionService editionService,
                                 IMediaFileService mediaFileService,
+                                IRootFolderService rootFolderService,
                                 Logger logger)
         {
             _bookSearchService = bookSearchService;
@@ -37,7 +40,45 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             _bookService = bookService;
             _editionService = editionService;
             _mediaFileService = mediaFileService;
+            _rootFolderService = rootFolderService;
             _logger = logger;
+        }
+
+        private LibrarySection GetSection(LocalEdition localEdition, IdentificationOverrides idOverrides)
+        {
+            if (idOverrides?.Edition != null)
+            {
+                return LibrarySections.FromForeignId(idOverrides.Edition.ForeignEditionId);
+            }
+
+            if (idOverrides?.Book != null)
+            {
+                return idOverrides.Book.Section;
+            }
+
+            if (idOverrides?.Author != null)
+            {
+                return idOverrides.Author.Section;
+            }
+
+            var path = localEdition.LocalBooks.FirstOrDefault()?.Path;
+
+            if (path.IsNullOrWhiteSpace())
+            {
+                return LibrarySection.Books;
+            }
+
+            // Files already in the library belong to their folder's section
+            var rootFolder = _rootFolderService.GetBestRootFolder(path);
+
+            if (rootFolder != null)
+            {
+                return rootFolder.Section;
+            }
+
+            return LibrarySections.IsAudio(path) && _rootFolderService.HasSection(LibrarySection.Audiobooks)
+                ? LibrarySection.Audiobooks
+                : LibrarySection.Books;
         }
 
         public List<CandidateEdition> GetDbCandidatesFromTags(LocalEdition localEdition, IdentificationOverrides idOverrides, bool includeExisting)
@@ -102,7 +143,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
                 }
                 else
                 {
-                    candidateReleases = GetDbCandidates(localEdition, includeExisting);
+                    candidateReleases = GetDbCandidates(localEdition, GetSection(localEdition, idOverrides), includeExisting);
                 }
             }
 
@@ -155,7 +196,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             return candidateReleases;
         }
 
-        private List<CandidateEdition> GetDbCandidates(LocalEdition localEdition, bool includeExisting)
+        private List<CandidateEdition> GetDbCandidates(LocalEdition localEdition, LibrarySection section, bool includeExisting)
         {
             // most general version, nothing has been specified.
             // get all plausible authors, then all plausible books, then get releases for each of these.
@@ -164,7 +205,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             // check if it looks like VA.
             if (TrackGroupingService.IsVariousAuthors(localEdition.LocalBooks))
             {
-                var va = _authorService.FindById(DistanceCalculator.VariousAuthorIds[0]);
+                var va = _authorService.FindById(LibrarySections.ToSectionId(DistanceCalculator.VariousAuthorIds[0], section));
                 if (va != null)
                 {
                     candidateReleases.AddRange(GetDbCandidatesByAuthor(localEdition, va, includeExisting));
@@ -180,7 +221,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
                 {
                     if (authorTag.IsNotNullOrWhiteSpace())
                     {
-                        var possibleAuthors = _authorService.GetCandidates(authorTag);
+                        var possibleAuthors = _authorService.GetCandidates(authorTag).Where(x => x.Section == section);
                         foreach (var author in possibleAuthors)
                         {
                             candidateReleases.AddRange(GetDbCandidatesByAuthor(localEdition, author, includeExisting));
@@ -200,6 +241,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             // Will eventually need adding locally if we find a match
             List<Book> remoteBooks;
             var seenCandidates = new HashSet<string>();
+            var section = GetSection(localEdition, idOverrides);
 
             var isbns = localEdition.LocalBooks.Select(x => x.FileTrackInfo.Isbn).Distinct().ToList();
             var asins = localEdition.LocalBooks.Select(x => x.FileTrackInfo.Asin).Distinct().ToList();
@@ -212,7 +254,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
 
                 try
                 {
-                    remoteBooks = _bookSearchService.SearchByIsbn(isbns[0]);
+                    remoteBooks = _bookSearchService.SearchByIsbn(isbns[0], section);
                 }
                 catch (GoodreadsException e)
                 {
@@ -234,7 +276,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
 
                 try
                 {
-                    remoteBooks = _bookSearchService.SearchByAsin(asins[0]);
+                    remoteBooks = _bookSearchService.SearchByAsin(asins[0], section);
                 }
                 catch (GoodreadsException e)
                 {
@@ -257,7 +299,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
 
                     try
                     {
-                        remoteBooks = _bookSearchService.SearchByGoodreadsBookId(id, true);
+                        remoteBooks = _bookSearchService.SearchByGoodreadsBookId(id, true, section);
                     }
                     catch (GoodreadsException e)
                     {
@@ -312,7 +354,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             {
                 try
                 {
-                    remoteBooks = _bookSearchService.SearchForNewBook(bookTag, authorTag);
+                    remoteBooks = _bookSearchService.SearchForNewBook(bookTag, authorTag, true, section);
                 }
                 catch (GoodreadsException e)
                 {
@@ -335,7 +377,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             // Search by just book title
             try
             {
-                remoteBooks = _bookSearchService.SearchForNewBook(bookTag, null);
+                remoteBooks = _bookSearchService.SearchForNewBook(bookTag, null, true, section);
             }
             catch (GoodreadsException e)
             {
@@ -353,7 +395,7 @@ namespace NzbDrone.Core.MediaFiles.BookImport.Identification
             {
                 try
                 {
-                    remoteBooks = _bookSearchService.SearchForNewBook(a, null);
+                    remoteBooks = _bookSearchService.SearchForNewBook(a, null, true, section);
                 }
                 catch (GoodreadsException e)
                 {

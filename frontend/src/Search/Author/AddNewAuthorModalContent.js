@@ -9,6 +9,7 @@ import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { kinds } from 'Helpers/Props';
+import { AUDIOBOOKS } from 'Utilities/Library/librarySections';
 import AddAuthorOptionsForm from '../Common/AddAuthorOptionsForm.js';
 import styles from './AddNewAuthorModalContent.css';
 
@@ -54,7 +55,7 @@ class AddNewAuthorModalContent extends Component {
     return (
       <ModalContent onModalClose={onModalClose}>
         <ModalHeader>
-          Add new Author
+          {this.props.librarySection === AUDIOBOOKS ? 'Add new Author to Audiobooks' : 'Add new Author'}
         </ModalHeader>
 
         <ModalBody>
@@ -132,6 +133,7 @@ class AddNewAuthorModalContent extends Component {
 }
 
 AddNewAuthorModalContent.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   authorName: PropTypes.string.isRequired,
   disambiguation: PropTypes.string.isRequired,
   overview: PropTypes.string,

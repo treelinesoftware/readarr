@@ -34,8 +34,32 @@ import Tasks from 'System/Tasks/Tasks';
 import UpdatesConnector from 'System/Updates/UpdatesConnector';
 import UnmappedFilesTableConnector from 'UnmappedFiles/UnmappedFilesTableConnector';
 import getPathWithUrlBase from 'Utilities/getPathWithUrlBase';
+import { AUDIOBOOKS, BOOKS } from 'Utilities/Library/librarySections';
 import CutoffUnmetConnector from 'Wanted/CutoffUnmet/CutoffUnmetConnector';
 import MissingConnector from 'Wanted/Missing/MissingConnector';
+
+// The key makes the page start afresh when switching between sections
+function inSection(PageComponent, librarySection) {
+  return function renderInSection(routeProps) {
+    return (
+      <PageComponent
+        {...routeProps}
+        key={librarySection}
+        librarySection={librarySection}
+      />
+    );
+  };
+}
+
+const renderAuthors = inSection(AuthorIndexConnector, BOOKS);
+const renderBooks = inSection(BookIndexConnector, BOOKS);
+const renderAddNew = inSection(AddNewItemConnector, BOOKS);
+const renderBookshelf = inSection(BookshelfConnector, BOOKS);
+
+const renderAudiobookAuthors = inSection(AuthorIndexConnector, AUDIOBOOKS);
+const renderAudiobooks = inSection(BookIndexConnector, AUDIOBOOKS);
+const renderAddNewAudiobook = inSection(AddNewItemConnector, AUDIOBOOKS);
+const renderAudiobookBookshelf = inSection(BookshelfConnector, AUDIOBOOKS);
 
 function AppRoutes(props) {
   const {
@@ -51,7 +75,7 @@ function AppRoutes(props) {
       <Route
         exact={true}
         path="/"
-        component={AuthorIndexConnector}
+        render={renderAuthors}
       />
 
       {
@@ -73,24 +97,24 @@ function AppRoutes(props) {
 
       <Route
         path="/authors"
-        component={AuthorIndexConnector}
+        render={renderAuthors}
       />
 
       <Route
         path="/add/search"
-        component={AddNewItemConnector}
+        render={renderAddNew}
       />
 
       <Route
         exact={true}
         path="/shelf"
-        component={BookshelfConnector}
+        render={renderBookshelf}
       />
 
       <Route
         exact={true}
         path="/books"
-        component={BookIndexConnector}
+        render={renderBooks}
       />
 
       <Route
@@ -106,6 +130,36 @@ function AppRoutes(props) {
       <Route
         path="/book/:titleSlug"
         component={BookDetailsPageConnector}
+      />
+
+      {/*
+        Audiobooks
+      */}
+
+      <Route
+        exact={true}
+        path="/audiobooks"
+        render={renderAudiobookAuthors}
+      />
+
+      <Route
+        path="/audiobooks/authors"
+        render={renderAudiobookAuthors}
+      />
+
+      <Route
+        path="/audiobooks/books"
+        render={renderAudiobooks}
+      />
+
+      <Route
+        path="/audiobooks/add"
+        render={renderAddNewAudiobook}
+      />
+
+      <Route
+        path="/audiobooks/shelf"
+        render={renderAudiobookBookshelf}
       />
 
       {/*

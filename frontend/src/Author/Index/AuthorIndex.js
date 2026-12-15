@@ -277,6 +277,7 @@ class AuthorIndex extends Component {
 
   render() {
     const {
+      librarySection,
       isFetching,
       isPopulated,
       error,
@@ -480,13 +481,16 @@ class AuthorIndex extends Component {
                     {...otherProps}
                   />
 
-                  <AuthorIndexFooterConnector />
+                  <AuthorIndexFooterConnector librarySection={librarySection} />
                 </div>
             }
 
             {
               !error && isPopulated && !items.length &&
-                <NoAuthor totalItems={totalItems} />
+                <NoAuthor
+                  totalItems={totalItems}
+                  librarySection={librarySection}
+                />
             }
           </PageContentBody>
 
@@ -502,6 +506,7 @@ class AuthorIndex extends Component {
         {
           isLoaded && isEditorActive &&
             <AuthorEditorFooter
+              librarySection={librarySection}
               authorIds={selectedAuthorIds}
               selectedCount={selectedAuthorIds.length}
               isSaving={isSaving}
@@ -545,6 +550,7 @@ class AuthorIndex extends Component {
 }
 
 AuthorIndex.propTypes = {
+  librarySection: PropTypes.string.isRequired,
   isFetching: PropTypes.bool.isRequired,
   isPopulated: PropTypes.bool.isRequired,
   error: PropTypes.object,

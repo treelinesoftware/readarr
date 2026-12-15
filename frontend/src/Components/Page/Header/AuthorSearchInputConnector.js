@@ -17,6 +17,7 @@ function createCleanAuthorSelector() {
           sortName,
           images,
           titleSlug,
+          section,
           tags = []
         } = author;
 
@@ -25,6 +26,7 @@ function createCleanAuthorSelector() {
           name: authorName,
           sortName,
           titleSlug,
+          section,
           images,
           tags: tags.reduce((acc, id) => {
             const matchingTag = allTags.find((tag) => tag.id === id);
@@ -49,7 +51,8 @@ function createCleanBookSelector() {
         const {
           title,
           images,
-          titleSlug
+          titleSlug,
+          section
         } = book;
 
         return {
@@ -57,6 +60,7 @@ function createCleanBookSelector() {
           name: title,
           sortName: title,
           titleSlug,
+          section,
           images,
           tags: []
         };

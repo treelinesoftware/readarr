@@ -391,7 +391,7 @@ namespace NzbDrone.Core.Books
                     var manualTrigger = message.Trigger == CommandTrigger.Manual;
 
                     if ((updatedGoodreadsAuthors == null && _checkIfAuthorShouldBeRefreshed.ShouldRefresh(author)) ||
-                        (updatedGoodreadsAuthors != null && updatedGoodreadsAuthors.Contains(author.ForeignAuthorId)) ||
+                        (updatedGoodreadsAuthors != null && updatedGoodreadsAuthors.Contains(LibrarySections.ToProviderId(author.ForeignAuthorId))) ||
                         manualTrigger)
                     {
                         try

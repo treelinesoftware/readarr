@@ -5,7 +5,9 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Books;
 using NzbDrone.Core.Books.Commands;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.RootFolders;
 using Readarr.Http;
+using Readarr.Http.REST;
 
 namespace Readarr.Api.V1.Author
 {
@@ -14,11 +16,13 @@ namespace Readarr.Api.V1.Author
     {
         private readonly IAuthorService _authorService;
         private readonly IManageCommandQueue _commandQueueManager;
+        private readonly IRootFolderService _rootFolderService;
 
-        public AuthorEditorController(IAuthorService authorService, IManageCommandQueue commandQueueManager)
+        public AuthorEditorController(IAuthorService authorService, IManageCommandQueue commandQueueManager, IRootFolderService rootFolderService)
         {
             _authorService = authorService;
             _commandQueueManager = commandQueueManager;
+            _rootFolderService = rootFolderService;
         }
 
         [HttpPut]
@@ -26,6 +30,16 @@ namespace Readarr.Api.V1.Author
         {
             var authorsToUpdate = _authorService.GetAuthors(resource.AuthorIds);
             var authorsToMove = new List<BulkMoveAuthor>();
+
+            if (resource.RootFolderPath.IsNotNullOrWhiteSpace())
+            {
+                var rootFolder = _rootFolderService.GetBestRootFolder(resource.RootFolderPath);
+
+                if (rootFolder != null && authorsToUpdate.Any(x => x.Section != rootFolder.Section))
+                {
+                    throw new BadRequestException($"That folder is for {rootFolder.Section}, and some of the selected authors are in another section");
+                }
+            }
 
             foreach (var author in authorsToUpdate)
             {
