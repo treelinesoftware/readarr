@@ -44,7 +44,8 @@ for rid in "${RIDS[@]}"; do
     ./build.sh --frontend
     ./build.sh --packages -f net6.0 -r "$rid"
     install -m 0755 deploy/update.sh "_artifacts/$rid/net6.0/Readarr/update.sh"
-    tar -C "_artifacts/$rid/net6.0" -czf "dist/Readarr.$rid.tar.gz" Readarr
+    # root as owner, so the local login name does not end up in a public download
+    tar --owner=root:0 --group=root:0 -C "_artifacts/$rid/net6.0" -czf "dist/Readarr.$rid.tar.gz" Readarr
     echo "=== dist/Readarr.$rid.tar.gz"
 done
 
