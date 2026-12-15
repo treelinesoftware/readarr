@@ -64,7 +64,8 @@ sudo bash install.sh --uninstall    # keeps /var/lib/readarr
 
 ## Building a new release
 
-Needs podman or docker. No local .NET or Node needed.
+Builds directly on your machine. Needs the .NET 6 SDK, Node.js (16 or newer) and
+yarn 1.x (`npm install -g yarn`).
 
 Each release needs a higher version number than the last; it is what the
 in-app updater compares.
