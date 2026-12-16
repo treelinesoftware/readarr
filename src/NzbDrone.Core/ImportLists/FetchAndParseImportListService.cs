@@ -71,7 +71,8 @@ namespace NzbDrone.Core.ImportLists
 
             Task.WaitAll(taskList.ToArray());
 
-            result = result.DistinctBy(r => new { r.Author, r.Book }).ToList();
+            // The same book can be on one list for Books and another for Audiobooks, so only drop repeats within a list
+            result = result.DistinctBy(r => new { r.ImportListId, r.Author, r.Book }).ToList();
 
             _logger.Debug("Found {0} reports", result.Count);
 

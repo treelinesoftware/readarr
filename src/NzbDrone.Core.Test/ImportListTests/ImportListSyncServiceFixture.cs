@@ -302,6 +302,27 @@ namespace NzbDrone.Core.Test.ImportListTests
                 .Verify(v => v.AddBooks(It.Is<List<Book>>(t => t.Count == 0), false));
         }
 
+        [Test]
+        public void should_use_author_id_from_goodreads_if_list_only_has_edition_id()
+        {
+            WithBook();
+            WithBookId();
+
+            Mocker.GetMock<IGoodreadsProxy>()
+                .Setup(v => v.GetBookInfo("1234", true))
+                .Returns(new Book
+                {
+                    ForeignBookId = "4321",
+                    Title = "Meteora",
+                    AuthorMetadata = new AuthorMetadata { ForeignAuthorId = "99", Name = "Linkin Park" }
+                });
+
+            Subject.Execute(new ImportListSyncCommand());
+
+            Mocker.GetMock<IAddAuthorService>()
+                .Verify(v => v.AddAuthors(It.Is<List<Author>>(t => t.Single().Metadata.Value.ForeignAuthorId == "99"), false));
+        }
+
         [TestCase(ImportListMonitorType.None, 0, false)]
         [TestCase(ImportListMonitorType.SpecificBook, 2, true)]
         [TestCase(ImportListMonitorType.EntireAuthor, 0, true)]
