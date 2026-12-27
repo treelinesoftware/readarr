@@ -4,7 +4,15 @@
 # Usage (as root / with sudo):
 #   sudo ./install.sh [options]
 #
+# Examples:
+#   sudo ./install.sh --library /media/ebooks --audiobook-library /media/audiobooks
+#
 # Options:
+#   --library DIR      Folder for the Books section: where Readarr keeps ebooks
+#                      and looks for the ones you already have. Added as a root
+#                      folder (eBook profile); created if missing. Repeatable.
+#   --audiobook-library DIR
+#                      Same for the Audiobooks section (Spoken profile).
 #   --user NAME        Service user (default: readarr; created if missing).
 #                      Use the same user/group as your other *arr apps or
 #                      download client so file permissions line up.
@@ -35,6 +43,7 @@ TARBALL=""
 VERSION=latest
 REPO=treelinesoftware/readarr
 UNINSTALL=0
+LIBRARIES=()
 
 INSTALL_DIR=/opt/readarr
 DATA_DIR=/var/lib/readarr
@@ -46,6 +55,8 @@ info() { echo ">>> $*"; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --library) LIBRARIES+=("Books:$2"); shift 2 ;;
+        --audiobook-library) LIBRARIES+=("Audiobooks:$2"); shift 2 ;;
         --user) APP_USER=$2; shift 2 ;;
         --group) APP_GROUP=$2; shift 2 ;;
         --port) PORT=$2; shift 2 ;;
@@ -53,7 +64,7 @@ while [[ $# -gt 0 ]]; do
         --version) VERSION=$2; shift 2 ;;
         --repo) REPO=$2; shift 2 ;;
         --uninstall) UNINSTALL=1; shift ;;
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
         *) die "Unknown option: $1" ;;
     esac
 done
@@ -81,25 +92,43 @@ ASSET="Readarr.$RID.tar.gz"
 info "Architecture: $RID"
 
 # --- Dependencies -----------------------------------------------------------
-info "Installing dependencies (sqlite, icu, curl)"
+info "Installing dependencies (sqlite, icu, curl, python3)"
 if command -v apt-get >/dev/null; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
     ICU_PKG=$(apt-cache search --names-only '^libicu[0-9]+$' | awk '{print $1}' | sort -V | tail -1)
-    apt-get install -y -qq curl sqlite3 ca-certificates ${ICU_PKG} >/dev/null
+    apt-get install -y -qq curl sqlite3 ca-certificates python3 ${ICU_PKG} >/dev/null
 elif command -v dnf >/dev/null || command -v yum >/dev/null; then
     # Only request what's missing (RHEL ships curl-minimal, which conflicts with curl)
     PKGS=()
     command -v curl >/dev/null || PKGS+=(curl)
+    command -v python3 >/dev/null || PKGS+=(python3)
     rpm -q sqlite-libs >/dev/null 2>&1 || PKGS+=(sqlite-libs)
     rpm -q libicu >/dev/null 2>&1 || PKGS+=(libicu)
     if [[ ${#PKGS[@]} -gt 0 ]]; then
         "$(command -v dnf || command -v yum)" install -y -q "${PKGS[@]}" >/dev/null
     fi
 elif command -v pacman >/dev/null; then
-    pacman -Sy --noconfirm --needed curl sqlite icu >/dev/null
+    pacman -Sy --noconfirm --needed curl sqlite icu python >/dev/null
 else
-    echo "WARNING: unknown package manager; make sure sqlite and libicu are installed" >&2
+    echo "WARNING: unknown package manager; make sure sqlite, libicu and python3 are installed" >&2
+fi
+
+# This build runs on .NET 6, which needs OpenSSL 3 or 1.1. Newer systems (such as
+# Fedora 45) ship OpenSSL 4 by default, with OpenSSL 3 as a compatibility package.
+has_libssl() { ldconfig -p 2>/dev/null | grep -qE 'libssl\.so\.(3|1\.1)[[:space:]]'; }
+if ! has_libssl; then
+    info "Installing OpenSSL 3 compatibility libraries"
+    if command -v apt-get >/dev/null; then
+        for pkg in libssl3t64 libssl3 libssl1.1; do
+            apt-get install -y -qq "$pkg" >/dev/null 2>&1 && break
+        done
+    elif command -v dnf >/dev/null || command -v yum >/dev/null; then
+        "$(command -v dnf || command -v yum)" install -y -q openssl3-libs >/dev/null 2>&1 || true
+    elif command -v pacman >/dev/null; then
+        pacman -S --noconfirm --needed openssl-3.0 >/dev/null 2>&1 || true
+    fi
+    has_libssl || die "Readarr needs OpenSSL 3 (libssl.so.3); install your distribution's OpenSSL 3 compatibility package and run this again"
 fi
 
 # --- Get the package --------------------------------------------------------
@@ -208,15 +237,94 @@ fi
 
 # --- Verify -----------------------------------------------------------------
 info "Waiting for Readarr to start..."
+STARTED=0
 for _ in $(seq 1 30); do
-    if curl -fs -o /dev/null "http://127.0.0.1:$PORT/"; then
-        IP=$( (hostname -I 2>/dev/null || ip -4 -o route get 1.1.1.1 2>/dev/null | grep -o 'src [0-9.]*' | cut -d' ' -f2) | awk '{print $1}' || true)
-        info "Readarr is running: http://${IP:-localhost}:$PORT"
-        info "Service: systemctl status readarr   Logs: journalctl -u readarr -f"
-        exit 0
-    fi
+    if curl -fs -o /dev/null "http://127.0.0.1:$PORT/"; then STARTED=1; break; fi
     sleep 2
 done
-echo "WARNING: Readarr did not answer on port $PORT within 60s." >&2
-echo "Check: systemctl status readarr ; journalctl -u readarr -n 50" >&2
-exit 1
+if [[ $STARTED -eq 0 ]]; then
+    echo "WARNING: Readarr did not answer on port $PORT within 60s." >&2
+    echo "Check: systemctl status readarr ; journalctl -u readarr -n 50" >&2
+    exit 1
+fi
+
+# --- Library folders --------------------------------------------------------
+# Added through Readarr's API as root folders in the Books or Audiobooks section.
+CONFIG="$DATA_DIR/config.xml"
+
+add_library() {
+    local section=$1 dir=$2
+    if [[ ! -d "$dir" ]]; then
+        info "Creating library folder $dir"
+        mkdir -p "$dir"
+        chown "$APP_USER:$APP_GROUP" "$dir"
+        chmod 2775 "$dir"
+    fi
+    if ! runuser -u "$APP_USER" -- test -r "$dir" -a -w "$dir" -a -x "$dir"; then
+        echo "WARNING: $APP_USER cannot read and write $dir, so Readarr can't use it." >&2
+        echo "         Fix with e.g.: chgrp -R $APP_GROUP '$dir' && chmod -R g+rwX '$dir'" >&2
+        return 1
+    fi
+    command -v python3 >/dev/null || { echo "WARNING: python3 not found" >&2; return 1; }
+    local key
+    key=$(grep -o '<ApiKey>[^<]*' "$CONFIG" | cut -d'>' -f2)
+    python3 -I - "http://127.0.0.1:$PORT/api/v1" "$key" "$dir" "$section" <<'PY'
+import json, os, sys, urllib.error, urllib.request
+
+api, key, path, section = sys.argv[1:5]
+profile = {"Books": "eBook", "Audiobooks": "Spoken"}[section]
+
+def call(route, body=None):
+    req = urllib.request.Request(api + route, method="POST" if body else "GET",
+                                 data=json.dumps(body).encode() if body else None,
+                                 headers={"X-Api-Key": key, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")
+        try:
+            detail = "; ".join(x.get("errorMessage", "") for x in json.loads(detail))
+        except Exception:
+            pass
+        sys.exit(f"WARNING: Readarr refused {path}: {detail}")
+
+path = os.path.realpath(path)
+for f in call("/rootfolder"):
+    if os.path.realpath(f["path"]) == path:
+        print(f">>> Library folder {path} is already set up ({f.get('section', 'books')})")
+        sys.exit(0)
+
+quality = {p["name"]: p["id"] for p in call("/qualityprofile")}
+metadata = {p["name"]: p["id"] for p in call("/metadataprofile")}
+if profile not in quality:
+    sys.exit(f"WARNING: no '{profile}' quality profile")
+
+call("/rootfolder", {
+    "name": os.path.basename(path) or path,
+    "path": path,
+    "section": section.lower(),
+    "defaultQualityProfileId": quality[profile],
+    "defaultMetadataProfileId": metadata.get("Standard", next(iter(metadata.values()))),
+    "defaultMonitorOption": "all",
+    "defaultNewItemMonitorOption": "all",
+    "defaultTags": [],
+    "isCalibreLibrary": False,
+})
+print(f">>> Added library folder {path} to {section} ({profile} profile)")
+PY
+}
+
+if [[ ${#LIBRARIES[@]} -gt 0 ]]; then
+    # Readarr sets up its profiles a few seconds after it starts answering
+    for _ in $(seq 1 15); do grep -q '<ApiKey>' "$CONFIG" 2>/dev/null && break; sleep 2; done
+    sleep 5
+    for entry in "${LIBRARIES[@]}"; do
+        add_library "${entry%%:*}" "${entry#*:}" \
+            || echo "WARNING: add ${entry#*:} yourself in Settings > Media Management > Root Folders" >&2
+    done
+fi
+
+IP=$( (hostname -I 2>/dev/null || ip -4 -o route get 1.1.1.1 2>/dev/null | grep -o 'src [0-9.]*' | cut -d' ' -f2) | awk '{print $1}' || true)
+info "Readarr is running: http://${IP:-localhost}:$PORT"
+info "Service: systemctl status readarr   Logs: journalctl -u readarr -f"

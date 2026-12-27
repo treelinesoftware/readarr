@@ -13,6 +13,19 @@ sudo bash install.sh
 
 Readarr will be at `http://<machine-ip>:8787`.
 
+### Tell Readarr where your books are
+
+Readarr has a Books section and an Audiobooks section. Give each its folder: it is
+where Readarr keeps that type and scans for what you already have. The folders are
+added as root folders (Settings → Media Management) and created if missing:
+
+```bash
+sudo bash install.sh --library /media/ebooks --audiobook-library /media/audiobooks
+```
+
+Both options can be repeated, and re-running with folders already set up is fine.
+The two sections' folders can't be inside each other.
+
 ### Match your other apps' permissions
 
 If Sonarr/Radarr/your download client run as a particular user or group, install
